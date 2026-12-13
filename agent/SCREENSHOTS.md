@@ -58,7 +58,10 @@ written in it).
    half-loaded page, a button or link that does nothing, a control that stays disabled when it should work, data that
    does not save. The rule above still holds (retake or drop a bad screenshot), but a problem you hit must go into the
    review, not just disappear with the screenshot. Problems caused only by this test setup (the missing Tauri Rust
-   side, no network to outside services) are not the app's fault: leave them out.
+   side, no network to outside services) are not the app's fault: leave them out. Installers (APK, exe, dmg, ipa)
+   and signing are not this run's job: the platform builds them in a separate pack step the user starts later, so a
+   request for "an APK" / "安装包" is met when the app itself works; never list a missing installer, a missing build
+   or signing step, or "only build instructions" in `missing`, and never lower `features` for it.
 3. **At the end**, write `shots/review.json` — also when you could not take a single screenshot:
 
 ```json
