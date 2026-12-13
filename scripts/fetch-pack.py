@@ -11,6 +11,9 @@ Sends GET /api/factory/jobs/<JOB_ID>/<pack>-pack, signed like scripts/fetch-imag
 The Worker answers {"settings": {...}, "canary": "...", "files": {"NAME": "text", ...}} and lets a job fetch it only
 a few times.
 
+PACK_OPTIONAL=1 (the clone pack, asked for on every new app): the Worker's 404 "not a clone job" is not an error,
+the script prints one line and exits 3, nothing written.
+
 Writes every file plus settings.json and canary.txt into <dest-dir> (mode 600, directory 700). This repository and
 its logs are public: nothing of the content is ever printed, only names and sizes. Exit 1 with a clear message when
 the pack cannot be fetched.
@@ -110,6 +113,9 @@ def main():
                 break
             if attempt < TRIES:
                 time.sleep(3 * attempt)
+    if data is None and os.environ.get("PACK_OPTIONAL") == "1" and why.startswith("HTTP 404"):
+        print(f"{pack} pack: none for this job", flush=True)
+        return 3
     if data is None:
         fail(f"拿不到制作规则（{why[:200]}），没法开始制作")
 
