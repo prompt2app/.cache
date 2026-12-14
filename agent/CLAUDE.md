@@ -61,6 +61,10 @@ app of your own that imitates it. Do not write a lookalike, and do not just tell
   - says plainly when its stack cannot be packaged into an installer here. For example, a native Android (Kotlin)
     project cannot be packaged into an APK here yet. Then ask whether the user accepts rebuilding its features in
     a project we can package instead.
+  The page shows this reply as plain text with line breaks removed: write it in plain words (no Markdown such as
+  `**`, `#` or numbered lists), a few short sentences.
+  Every line the user sees this round, including your first sentence, is in the user's language and in plain words:
+  never write "clear / unclear case", `REFUSED.md`, rule names or file names.
   For a new app, write this reply to `REFUSED.md` and stop; leave no app files behind (no template copy, no
   half-built project). The factory shows it to the user and does not charge for the run. For a revision, change no
   files and give this reply as your final summary, under 「需要你提供」 (see above).
