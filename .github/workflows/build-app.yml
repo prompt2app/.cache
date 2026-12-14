@@ -2158,6 +2158,16 @@ jobs:
         with: { name: source }
       - name: Unpack source
         run: unzip -q source.zip && mv "$SLUG" app && scripts/clean-build-dirs.sh app
+      # A native Android project (Gradle at the app root, no Tauri; e.g. an open-source app the user asked to build
+      # on, agent/CLAUDE.md "Native Android project") is built with its own Gradle wrapper instead of tauri.
+      - name: Project kind
+        id: kind
+        run: |
+          if [ ! -f app/src-tauri/tauri.conf.json ] && [ -f app/gradlew ] && { [ -f app/settings.gradle ] || [ -f app/settings.gradle.kts ]; }; then
+            echo "native=true" >> "$GITHUB_OUTPUT"; echo "native Android project (Gradle)"
+          else
+            echo "native=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       # No android-actions/setup-android: it fails on ubuntu-24.04 ("Failed to find package 'tools'").
@@ -2198,6 +2208,8 @@ jobs:
       # cache token and plant next week's cache entry; every later app would then link the planted crates. A cache
       # built by a trusted workflow is on branch feat/warm-cache (not merged).
       - name: Gradle mirror init script
+        env:
+          NATIVE: ${{ steps.kind.outputs.native }}
         run: |
           mkdir -p ~/.gradle/init.d
           cat > ~/.gradle/init.d/mirror.gradle <<'GRADLE'
@@ -2223,6 +2235,17 @@ jobs:
           }
           GRADLE
           sed -i 's/^          //' ~/.gradle/init.d/mirror.gradle
+          # A native project's own settings may forbid project repositories (RepositoriesMode.FAIL_ON_PROJECT_REPOS,
+          # HyperCar): the allprojects block above would then fail the build, so only the settings-level mirrors stay.
+          if [ "$NATIVE" = true ]; then
+            python3 - "$HOME/.gradle/init.d/mirror.gradle" <<'PYM'
+          import re, sys
+          p = sys.argv[1]; t = open(p).read()
+          t = re.sub(r"\nallprojects \{.*?\n\}\n", "\n", t, flags=re.S)
+          open(p, "w").write(t)
+          PYM
+            cat ~/.gradle/init.d/mirror.gradle
+          fi
           # Java 11 + Kotlin 17 in one plugin module (2026-12-13) fails Kotlin's JVM-target check; both run on Android.
           echo 'kotlin.jvm.target.validation.mode=warning' >> ~/.gradle/gradle.properties
       # tauri-android needs every module that depends on it to compile against Android API 36 or later; a third-party
@@ -2245,7 +2268,34 @@ jobs:
           }
           GRADLE
           sed -i 's/^          //' ~/.gradle/init.d/compile-sdk.gradle
+      - name: Build APK (native Android project)
+        if: steps.kind.outputs.native == 'true'
+        working-directory: app
+        run: |
+          export ANDROID_NDK_HOME="$NDK_HOME" ANDROID_NDK_ROOT="$NDK_HOME"
+          # Rust code built for Android by cargo-ndk (the project's p2a-android-prebuild.sh decides whether it is used).
+          if find . -name Cargo.toml -not -path '*/target/*' | grep -q .; then
+            command -v cargo-ndk >/dev/null || cargo install cargo-ndk --locked 2>&1 | tail -n 3
+            command -v ninja >/dev/null || sudo apt-get install -y -qq ninja-build >/dev/null 2>&1 || true
+          fi
+          set -o pipefail
+          : > ../pack.log
+          if [ -f p2a-android-prebuild.sh ]; then
+            bash p2a-android-prebuild.sh 2>&1 | tee -a ../pack.log
+          fi
+          chmod +x gradlew
+          for i in 1 2 3; do
+            : > ../pack.log.gradle
+            ./gradlew --no-daemon --console=plain assembleRelease 2>&1 | tee ../pack.log.gradle && { cat ../pack.log.gradle >> ../pack.log; exit 0; }
+            if ! grep -qE '\b(429|50[234])\b|Could not (GET|HEAD|resolve)|Read timed out|Connection reset' ../pack.log.gradle; then
+              cat ../pack.log.gradle >> ../pack.log; exit 1
+            fi
+            echo "android build attempt $i failed (network); retrying in $((i*30))s"; sleep $((i*30))
+          done
+          cat ../pack.log.gradle >> ../pack.log
+          exit 1
       - name: Build APK
+        if: steps.kind.outputs.native != 'true'
         working-directory: app
         run: |
           node ../scripts/align-tauri.mjs  # npm @tauri-apps/* must match the Rust crates in Cargo.lock
@@ -2288,8 +2338,10 @@ jobs:
       - name: Collect the APK for signing
         run: |
           mkdir -p apk
-          APK=$(find app/src-tauri/gen/android -path '*/outputs/apk/*' -name '*release*unsigned*.apk' | head -1)
-          [ -n "$APK" ] || APK=$(find app/src-tauri/gen/android -path '*/outputs/apk/*' -name '*release*.apk' | head -1)
+          ROOT=app/src-tauri/gen/android
+          [ -d "$ROOT" ] || ROOT=app  # native Android project
+          APK=$(find "$ROOT" -path '*/outputs/apk/*' -name '*release*unsigned*.apk' | sort | head -1)
+          [ -n "$APK" ] || APK=$(find "$ROOT" -path '*/outputs/apk/*' -name '*release*.apk' | sort | head -1)
           test -n "$APK"
           cp "$APK" "apk/$(basename "$APK")"
           ls -la apk

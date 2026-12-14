@@ -49,7 +49,7 @@ app of your own that imitates it. Do not write a lookalike, and do not just tell
   Also try Gitee if the user writes in Chinese and GitHub has nothing that matches.
 - **Clear case:** the user gave the URL, or exactly one repository clearly matches by name and description, it is
   the kind of app the user describes, and the factory can package its stack (Tauri project; uni-app for h5 / mini
-  program). Then `git clone --depth 1` it into the working directory, drop its `.git`, and make the user's changes
+  program; a native Android Gradle project when `android` is a target, see "Native Android project" below). Then `git clone --depth 1` it into the working directory, drop its `.git`, and make the user's changes
   on top of that code. Keep its license file and mention the license in the README. In the summary, say which
   repository (URL and tag / commit) you built on.
 - **The user already answered:** the request gives the repository URL, or says the user confirmed the project
@@ -57,14 +57,13 @@ app of your own that imitates it. Do not write a lookalike, and do not just tell
   package its stack, rebuild its features in a project we can package (start from the template), reading its
   source for how things are done, keep its license (GPL code you port stays GPL) and say in the summary what is
   different from the original.
-- **Unclear case:** no match, several candidates, or the match is a native Android (Gradle / Kotlin / Java), iOS or
-  other project the factory cannot package and the user has not answered yet. Then **do not build anything this round**, so the user does not get
+- **Unclear case:** no match, several candidates, or the match is an iOS, desktop-native or other project the
+  factory cannot package (or a native Android project while `android` is not a target) and the user has not answered yet. Then **do not build anything this round**, so the user does not get
   a wrong app. Finish with a short reply in the user's language that:
   - names the repository you found (URL, one line on what it is, its license, its language / stack);
   - says 「我准备下载这个开源项目的源码，在它的基础上来改」 and asks the user to confirm it is the right project, or
     to send the correct address;
-  - says plainly when its stack cannot be packaged into an installer here. For example, a native Android (Kotlin)
-    project cannot be packaged into an APK here yet. Then ask whether the user accepts rebuilding its features in
+  - says plainly when its stack cannot be packaged into an installer here (for example an iOS-only project). Then ask whether the user accepts rebuilding its features in
     a project we can package instead.
   The page shows this reply as plain text with line breaks removed: write it in plain words (no Markdown such as
   `**`, `#` or numbered lists), a few short sentences.
@@ -73,6 +72,28 @@ app of your own that imitates it. Do not write a lookalike, and do not just tell
   For a new app, write this reply to `REFUSED.md` and stop; leave no app files behind (no template copy, no
   half-built project). The factory shows it to the user and does not charge for the run. For a revision, change no
   files and give this reply as your final summary, under 「需要你提供」 (see above).
+
+## Native Android project (原生安卓工程)
+
+Only when the app is an existing native Android project (Gradle, Kotlin / Java) the user asked to build on (see
+above). The factory packages it with the project's own Gradle wrapper instead of Tauri:
+- Keep the project at the root of the working directory as it is: `settings.gradle(.kts)`, `gradlew`,
+  `gradle/wrapper/`, its modules. Add `app.json`, `README.md`, `LICENSE` (keep the project's own license) as for any
+  app; no `src-tauri/`, no `package.json` at the root, no theme kit (keep the app's own look).
+- **`./gradlew assembleRelease` must work on a clean machine with no keystore.** If the release build needs a
+  keystore / `keystore.properties` / signing secrets, make that optional (sign only when the file is there,
+  otherwise build unsigned) without removing the project's own signing setup: the factory signs the APK with its
+  own key.
+- Anything the build needs before Gradle (e.g. a Rust core built with `cargo ndk` into `jniLibs`, as the project's
+  own CI or `docs/BUILD.md` does) goes into `p2a-android-prebuild.sh` at the root, run with `bash` from the root.
+  The build machine has JDK 17, the Android SDK (platforms 35 / 36, build-tools 35), NDK 27 (`ANDROID_NDK_HOME`),
+  Rust stable with the `aarch64-linux-android` target and `cargo-ndk`, cmake and ninja. Build for arm64 (`arm64-v8a`) only.
+- Do not run Gradle, the NDK or the prebuild script here: the factory builds the APK when it packages. Edit
+  carefully instead, following the project's own code style and structure.
+- Versions: set `versionName` / `versionCode` where the project keeps them (`build.gradle(.kts)`,
+  `version.properties`, …) and the same version in `app.json`.
+- Only an Android APK comes out of such a project: if `REQUEST.md` also lists Windows / macOS / h5 / weixin, say in
+  the summary that those cannot be built from it.
 
 ## Visual design: theme kits (界面主题)
 

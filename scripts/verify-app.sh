@@ -31,6 +31,12 @@ case "$platforms" in *,h5,*) want_h5=true ;; esac
 case "$platforms" in *,weixin,*) want_weixin=true ;; esac
 
 missing() { echo "MISSING deliverable: $1" >> "$log"; exit 1; }
+# A native Android project (Gradle at the root, no Tauri; agent/CLAUDE.md "Native Android project") is built only
+# when the APK is packaged (./gradlew assembleRelease in the android job): no Tauri gates for it.
+native=false
+if [ ! -f src-tauri/tauri.conf.json ] && [ -f gradlew ] && { [ -f settings.gradle ] || [ -f settings.gradle.kts ]; }; then
+  native=true; want_tauri=false; want_windows=false; want_android=false
+fi
 has_jeecg=false
 for f in jeecg-boot/jeecg-boot-module/jeecg-module-*/pom.xml jeecg-boot/jeecg-module-*/pom.xml server/jeecg-module-*/pom.xml; do
   [ -f "$f" ] && has_jeecg=true
@@ -81,6 +87,10 @@ fi
 for f in app.json README.md LICENSE; do [ -f "$f" ] || missing "$f"; done
 if $want_tauri; then
   for f in src-tauri/tauri.conf.json src-tauri/src/lib.rs; do [ -f "$f" ] || missing "$f"; done
+fi
+if $native; then
+  [ -f gradle/wrapper/gradle-wrapper.properties ] || missing "gradle/wrapper/gradle-wrapper.properties (the Gradle wrapper)"
+  if [ -f p2a-android-prebuild.sh ]; then bash -n p2a-android-prebuild.sh 2>>"$log" || missing "p2a-android-prebuild.sh must be valid bash"; fi
 fi
 if $want_h5 || $want_weixin; then
   for f in uniapp/package.json uniapp/README.md uniapp/src/manifest.json uniapp/src/pages.json; do [ -f "$f" ] || missing "$f"; done
