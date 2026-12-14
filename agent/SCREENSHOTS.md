@@ -37,6 +37,9 @@ they download). They must show what the app really does, so a visitor understand
   init script that defines `window.__TAURI_INTERNALS__ = { invoke: async (cmd, args) => …, transformCallback: (cb) => …,
   metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main" } } }` returning sensible values (an
   empty list, `null`, the data you seed) so the pages render. Read the source to see which commands the pages call.
+- A system with a back end (a `server/` or `backend/` folder, API calls from the pages) runs here without it: use its
+  demo mode if it has one, or answer its API calls with `page.route` and realistic sample data in the shapes the
+  source expects (a logged-in user, lists, totals), so the pages show content instead of a login error.
 - Look at every screenshot you keep (use the Read tool on the PNG). Drop or retake any that shows an error message,
   an error overlay, a blank or half-loaded page, a spinner, a permission prompt, English placeholder text that the
   real app would not show, or a broken layout. Fewer good screenshots beat more bad ones; if the app cannot be shown
