@@ -2071,15 +2071,30 @@ jobs:
       - name: Unpack source
         shell: bash
         run: powershell -NoProfile -Command "Expand-Archive -Path source.zip -DestinationPath . -Force" && mv "$SLUG" app && scripts/clean-build-dirs.sh app
+      # A native Android project (Gradle, no Tauri) has no desktop or web build: the steps below are skipped and
+      # scripts/publish.py marks this platform "skipped" with a note.
+      - name: Project kind
+        id: kind
+        shell: bash
+        run: |
+          if [ ! -f app/src-tauri/tauri.conf.json ] && [ -f app/gradlew ] && { [ -f app/settings.gradle ] || [ -f app/settings.gradle.kts ]; }; then
+            echo "native=true" >> "$GITHUB_OUTPUT"; echo "::notice::native Android project: nothing to build here"
+          else
+            echo "native=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: pnpm/action-setup@v4
+        if: steps.kind.outputs.native != 'true'
         with: { version: 10 }
       - uses: actions/setup-node@v4
+        if: steps.kind.outputs.native != 'true'
         with: { node-version: 22 }
       - uses: dtolnay/rust-toolchain@stable
+        if: steps.kind.outputs.native != 'true'
       # No Rust build cache (removed 2026-12-08): this job runs AI-written build code, which can steal the runner's
       # cache token and plant next week's cache entry; every later app would then link the planted crates. A cache
       # built by a trusted workflow is on branch feat/warm-cache (not merged).
       - name: Build installers
+        if: steps.kind.outputs.native != 'true'
         shell: bash
         working-directory: app
         run: |
@@ -2090,6 +2105,7 @@ jobs:
           # (error LGHT0311, code page 1252); NSIS handles Unicode.
           pnpm tauri build --bundles nsis 2>&1 | tee -a ../pack.log
       - name: Collect installers
+        if: steps.kind.outputs.native != 'true'
         shell: bash
         run: |
           mkdir -p out
@@ -2100,6 +2116,7 @@ jobs:
         shell: bash
         run: scripts/pack-failed.sh windows pack.log
       - uses: actions/upload-artifact@v4
+        if: steps.kind.outputs.native != 'true'
         with: { name: bin-windows, path: out/*, if-no-files-found: error }
 
   macos:
@@ -2119,13 +2136,28 @@ jobs:
       - name: Unpack source
         shell: bash
         run: unzip -q source.zip && mv "$SLUG" app && scripts/clean-build-dirs.sh app
+      # A native Android project (Gradle, no Tauri) has no desktop or web build: the steps below are skipped and
+      # scripts/publish.py marks this platform "skipped" with a note.
+      - name: Project kind
+        id: kind
+        shell: bash
+        run: |
+          if [ ! -f app/src-tauri/tauri.conf.json ] && [ -f app/gradlew ] && { [ -f app/settings.gradle ] || [ -f app/settings.gradle.kts ]; }; then
+            echo "native=true" >> "$GITHUB_OUTPUT"; echo "::notice::native Android project: nothing to build here"
+          else
+            echo "native=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: pnpm/action-setup@v4
+        if: steps.kind.outputs.native != 'true'
         with: { version: 10 }
       - uses: actions/setup-node@v4
+        if: steps.kind.outputs.native != 'true'
         with: { node-version: 22 }
       - uses: dtolnay/rust-toolchain@stable
+        if: steps.kind.outputs.native != 'true'
         with: { targets: "aarch64-apple-darwin,x86_64-apple-darwin" }
       - name: Build universal installer
+        if: steps.kind.outputs.native != 'true'
         shell: bash
         working-directory: app
         # Ad-hoc sign the whole bundle. Without it only the binary is
@@ -2137,12 +2169,14 @@ jobs:
           pnpm install --no-frozen-lockfile 2>&1 | tee ../pack.log
           pnpm tauri build --target universal-apple-darwin 2>&1 | tee -a ../pack.log
       - name: Collect installers
+        if: steps.kind.outputs.native != 'true'
         shell: bash
         run: |
           mkdir -p out
           find app/src-tauri/target -path '*/bundle/dmg/*.dmg' -exec cp {} out/ \;
           ls -la out
       - name: Verify app signature inside dmg
+        if: steps.kind.outputs.native != 'true'
         shell: bash
         run: |
           for d in out/*.dmg; do
@@ -2158,6 +2192,7 @@ jobs:
         shell: bash
         run: scripts/pack-failed.sh macos pack.log
       - uses: actions/upload-artifact@v4
+        if: steps.kind.outputs.native != 'true'
         with: { name: bin-macos, path: out/*, if-no-files-found: error }
 
   android:
@@ -2449,8 +2484,11 @@ jobs:
         run: unzip -q source.zip && mv "$SLUG" app && scripts/clean-build-dirs.sh app
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      # A native Android project (Gradle, no Tauri) has no uniapp: nothing is built, scripts/publish.py marks
+      # h5 / weixin "skipped" with a note.
       - name: Install dependencies
         id: install
+        if: hashFiles('app/uniapp/package.json') != '' || !(hashFiles('app/gradlew') != '' && hashFiles('app/src-tauri/tauri.conf.json') == '')
         working-directory: app/uniapp
         run: npm install --no-audit --no-fund
 

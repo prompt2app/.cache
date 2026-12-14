@@ -143,6 +143,16 @@ def collect_video(slug, version):
     return found
 
 
+def is_native_android(source_zip):
+    """A native Android project (Gradle at the app root, no Tauri): only the APK can be built from it."""
+    with zipfile.ZipFile(source_zip) as z:
+        names = set(z.namelist())
+    app_json = next((n for n in names if n.count("/") == 1 and n.endswith("/app.json")), "")
+    top = app_json[: -len("app.json")]
+    has = lambda rel: top + rel in names
+    return bool(top) and has("gradlew") and (has("settings.gradle") or has("settings.gradle.kts")) and not has("src-tauri/tauri.conf.json")
+
+
 def platform_outcome(platform, result):
     if result == "skipped":
         return "skipped"
@@ -177,7 +187,8 @@ def publish_release(job_id, slug, version, names):
     paths = [str(OUT / n) for n in names]
     exists = subprocess.run(["gh", "release", "view", tag, "--repo", repo], capture_output=True).returncode == 0
     if exists:
-        run(["gh", "release", "upload", tag, *paths, "--clobber", "--repo", repo])
+        if paths:  # a rebuild where every platform failed has nothing new to upload (gh needs at least one file)
+            run(["gh", "release", "upload", tag, *paths, "--clobber", "--repo", repo])
         return
     notes = f"{slug} {version}，由 prompt2app 自动生成。\n\n" + "\n".join(f"- {n}" for n in names)
     run([
@@ -228,9 +239,15 @@ def main():
     files.extend(collect_web_preview(slug, version))
 
     mode = os.environ.get("MODE", "")
+    native = is_native_android(source)
     platform_status = {}
+    not_native = []
     for platform in PLATFORM_ORDER:
         if platform not in requested:
+            continue
+        if native and platform != "android":  # the windows / macos / web jobs skip their builds for these
+            platform_status[platform] = "skipped"
+            not_native.append(platform)
             continue
         if mode == "revise" and platform != "h5":  # 修改 only changes code (plus the H5 site for the preview); the rest waits for 打包
             platform_status[platform] = "unbuilt"
@@ -255,6 +272,8 @@ def main():
     failed = [p for p, s in platform_status.items() if s == "failed"]
     unbuilt = [p for p, s in platform_status.items() if s == "unbuilt"]
     message = ""
+    if not_native:
+        message += "这是原生安卓项目，只能打包安卓版，没有" + "、".join(LABELS.get(p, p) for p in not_native) + "版本。"
     if unbuilt:
         message += "代码已更新，还没打包：" + "、".join(LABELS.get(p, p) for p in unbuilt) + "。"
     if failed:
