@@ -146,7 +146,7 @@ jobs:
           echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n shot -k "$img" -d pixel_6 -p "$ANDROID_AVD_HOME/shot.avd" --force
           printf 'hw.ramSize=3072\ndisk.dataPartition.size=6G\nhw.keyboard=yes\n' >> "$ANDROID_AVD_HOME/shot.avd/config.ini"
           nohup "$SDK/emulator/emulator" -avd shot -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
-            -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+            -camera-back none -camera-front none -timezone Asia/Shanghai -change-locale zh-CN > "$RUNNER_TEMP/emulator.log" 2>&1 &
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
       - name: Build the debug APK
         if: steps.kind.outputs.native == 'true'
@@ -164,10 +164,8 @@ jobs:
             return 1
           }
           boot || { tail -n 40 "$RUNNER_TEMP/emulator.log"; echo "emulator did not boot"; exit 1; }
-          # 简体中文, Beijing time (Android reads both at boot: restart the framework once).
-          adb root >/dev/null 2>&1 && sleep 3 && adb wait-for-device
-          adb shell "setprop persist.sys.locale zh-CN; setprop persist.sys.timezone Asia/Shanghai; stop; start"
-          sleep 10; boot || { echo "emulator did not come back"; exit 1; }
+          # 简体中文 and Beijing time come from the emulator's -change-locale / -timezone; check them.
+          adb shell getprop persist.sys.locale; adb shell date
           for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$k" 0; done
           adb shell settings put system screen_off_timeout 1800000
           adb shell svc power stayon true
