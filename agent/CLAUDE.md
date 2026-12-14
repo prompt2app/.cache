@@ -96,13 +96,26 @@ The factory packages it with the project's own Gradle wrapper instead of Tauri:
   own CI or `docs/BUILD.md` does) goes into `p2a-android-prebuild.sh` at the root, run with `bash` from the root.
   The build machine has JDK 17, the Android SDK (platforms 35 / 36, build-tools 35), NDK 27 (`ANDROID_NDK_HOME`),
   Rust stable with the `aarch64-linux-android` target and `cargo-ndk`, cmake and ninja. Build for arm64 (`arm64-v8a`) only.
-- Do not run Gradle, the NDK or the prebuild script here: the factory builds the APK when it packages. Edit
-  carefully instead, following the project's own code style and structure.
+- **It must compile.** After you finish, the factory builds it exactly as the APK pack does
+  (`scripts/android-native-check.sh`: the prebuild script, then `./gradlew assembleRelease` with JDK 17 and Maven
+  mirrors, in a copy of the project) and gives you any error to fix. You can run the same check yourself before you
+  finish: `bash ../scripts/android-native-check.sh .` (a few minutes the first time). Do not run `./gradlew` in the
+  project itself (it leaves `build/` and `.gradle/` behind). Compose pitfalls that failed packs: an icon outside the
+  core set (`Icons.Filled.Backspace`, `Mic`, `Speed`, `DirectionsCar` … everything except the ~50 basic ones) needs
+  `androidx.compose.material:material-icons-extended` in `app/build.gradle.kts`; every icon needs its own import
+  (`androidx.compose.material.icons.filled.<Name>`); `Icons.AutoMirrored.Filled.<Name>` (ArrowBack, Backspace,
+  Send, List …) needs `import androidx.compose.material.icons.automirrored.filled.<Name>` (a wildcard import of
+  `filled.*` or a fully qualified `androidx…Icons.AutoMirrored…` does not bring it in). A `var foo` property and a
+  `fun setFoo(…)` in the same class clash on the JVM ("Platform declaration clash"): use `private set` with
+  another function name, or `@JvmName`.
 - Versions: set `versionName` / `versionCode` where the project keeps them (`build.gradle(.kts)`,
   `version.properties`, …) and the same version in `app.json`.
 - Only an Android APK comes out of such a project: if `REQUEST.md` also lists Windows / macOS / h5 / weixin, say in
   the summary that those cannot be built from it. There is no online web preview for it either.
-- Tests: plain JUnit tests for pure logic under `app/src/test/` (they are not run here).
+- Tests: plain JUnit tests for pure logic under `app/src/test/`.
+- Screenshots for the app's page are taken from a debug build on an Android emulator (x86_64 with ARM translation):
+  the app must start without a real phone's extras (no SIM, Bluetooth, real GPS fix, camera) and show its screens
+  with empty data instead of crashing.
 
 ## Visual design: theme kits (界面主题)
 
@@ -240,7 +253,8 @@ looking for caches, SDKs or Gradle files):
 - Node 22, pnpm 10, npm; Rust stable with clippy and the Linux system libraries Tauri needs (webkit2gtk etc.).
   Rust dependencies and the pnpm / npm stores are pre-filled from the factory's cache when available.
 - No Android SDK work here: the factory builds the APK later, and checks Android plugin code itself. Do not run
-  `tauri android init/build`, Gradle or a Kotlin compiler.
+  `tauri android init/build`, Gradle or a Kotlin compiler (a native Android project: only
+  `bash ../scripts/android-native-check.sh .`, see "Native Android project").
 - **Tauri plugin APIs: read `../templates/TAURI-PLUGINS.md`** (verified Rust init, permission ids and JS calls for
   dialog, store, fs, http, notification, opener, os, clipboard, SQLite, global shortcut, autostart, geolocation).
   Do not download library sources from GitHub / crates.io / npm and do not search `~/.cargo/registry` or
@@ -640,6 +654,8 @@ the target platforms. Reference images / requirement documents, if any, describe
   wire it in as 「需要你提供」 says and remove the "需要你提供" hint for it. If the change still needs something
   only the user can give, ask for it the same way instead of shipping a weaker workaround again.
 - If the change request is impossible or unsafe, follow the same refusal rules as for a new app.
+- Exception: a native Android project is built by the factory on every revision too (see "Native Android
+  project"); its errors come back to you to fix.
 - Exception: a JeecgBoot module is checked by the factory on every revision too (see the `jeecgboot` skill), so
   keep it compiling and its SQL / menus consistent; you still do not run those checks yourself.
 - **Do not compile, build or run tests** for a revision: no `cargo build/check`, `tauri build`, `npm run build`,

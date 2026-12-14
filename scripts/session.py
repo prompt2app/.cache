@@ -949,6 +949,11 @@ class Session:
             rc = self.run(["bash", str(SCRIPTS / "win-check.sh"), str(self.work)], self.work, BUILD_TIMEOUT,
                           out=out, env=git_env(), append=True)
             ok = ok and rc == 0
+        # A native Android project (Gradle at the root, no Tauri) is built as the APK pack builds it.
+        if self.native_android():
+            rc = self.run(["bash", str(SCRIPTS / "android-native-check.sh"), str(self.work)], self.work, BUILD_TIMEOUT,
+                          out=out, env=git_env(), append=True)
+            ok = ok and rc == 0
         # The app's own Android plugin code (Kotlin) is compiled nowhere else before 打包 (scripts/android-check.sh).
         if "android" in plats and (self.work / "src-tauri" / "Cargo.toml").exists():
             rc = self.run(["bash", str(SCRIPTS / "android-check.sh"), str(self.work)], self.work, BUILD_TIMEOUT,
@@ -956,16 +961,25 @@ class Session:
             ok = ok and rc == 0
         return ok
 
+    def native_android(self):
+        """A native Android project (agent/CLAUDE.md "Native Android project"): Gradle wrapper and settings at the root,
+        no Tauri. Same test as scripts/verify-app.sh and the android job of build-app.yml."""
+        w = self.work
+        return (not (w / "src-tauri" / "tauri.conf.json").exists() and (w / "gradlew").exists()
+                and ((w / "settings.gradle").exists() or (w / "settings.gradle.kts").exists()))
+
     def warm_android_check(self):
         """An Android app with plugin code of its own: generate the Gradle project and fill Gradle's cache in the
         background (~3 min once), so the check after each round takes seconds. Nothing to do (and no cost) for an app
         without an Android module of its own. The round's own check waits for it (flock in android-check.sh)."""
-        if "android" not in platforms_of(self.platforms) or not (self.work / "src-tauri" / "Cargo.toml").exists():
+        script = "android-native-check.sh" if self.native_android() else "android-check.sh"
+        if script == "android-check.sh" and ("android" not in platforms_of(self.platforms)
+                                              or not (self.work / "src-tauri" / "Cargo.toml").exists()):
             return
         try:
             self.logs.mkdir(parents=True, exist_ok=True)
             fh = open(self.logs / "android-check-warm.log", "wb")
-            subprocess.Popen(["bash", str(SCRIPTS / "android-check.sh"), str(self.work)], cwd=str(self.work), env=git_env(),
+            subprocess.Popen(["bash", str(SCRIPTS / script), str(self.work)], cwd=str(self.work), env=git_env(),
                              stdout=fh, stderr=subprocess.STDOUT, start_new_session=True)
             fh.close()
             log("android-check: warming up in the background")

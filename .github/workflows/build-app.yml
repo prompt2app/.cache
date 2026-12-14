@@ -248,6 +248,24 @@ jobs:
           key: m2-jeecg-v3.9.6
           restore-keys: m2-jeecg-
 
+      # Android: Gradle's cache from the APK packs (scripts/android-native-check.sh builds a native Android project
+      # here as the pack does; scripts/android-check.sh compiles Tauri plugin Kotlin). Restore only: this job runs
+      # AI-written build code, so it never saves a cache the packs would use.
+      - name: Week for the Gradle cache
+        id: gradleweek
+        if: contains(format(',{0},', inputs.platforms), ',android,')
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - name: Restore Gradle cache
+        if: contains(format(',{0},', inputs.platforms), ',android,')
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-w${{ steps.gradleweek.outputs.week }}
+          restore-keys: gradle-${{ runner.os }}-
+
       # 一键复刻 sources (scripts outside the public repo: the pack's shot.py): screenshots and declared styles of the
       # original website, a shallow copy of an open-source repository. Best effort: the AI also works from the brief.
       - name: Clone sources

@@ -12,6 +12,9 @@
 #   review   (input review=1, 生成应用打分 in prompt2app-site src/appscore.js) the same AI session also reviews the app
 #            against the user's request (input request_b64, written to ws/REQUEST.md and never printed): shots/review.json
 #            goes back with the screenshots as {"screenshots": [...], "review": {...}}, or alone when nothing could be shown.
+#   native   a native Android project (Gradle, no Tauri; agent/CLAUDE.md "Native Android project") has no web front end:
+#            its debug APK is built (scripts/android-native-check.sh), installed on an Android emulator, and Claude
+#            Code drives it with adb instead (agent/SCREENSHOTS-ANDROID.md).
 # Never touches the job's status: a failed run just leaves the app without (new) screenshots.
 name: screenshots
 run-name: "shots ${{ inputs.job_id }}"
@@ -45,7 +48,7 @@ env:
 jobs:
   shoot:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -69,12 +72,22 @@ jobs:
           test -f "$top/app.json" || { echo "no app.json in the source zip"; exit 1; }
           mv "$top" ws/app
 
+      - name: App kind
+        id: kind
+        run: |
+          if [ ! -f ws/app/src-tauri/tauri.conf.json ] && [ -f ws/app/gradlew ] && { [ -f ws/app/settings.gradle ] || [ -f ws/app/settings.gradle.kts ]; }; then
+            echo "native=true" >> "$GITHUB_OUTPUT"; echo "native Android project"
+          else
+            echo "native=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: pnpm/action-setup@v4
         with: { version: 10 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
 
       - name: Get the site
+        if: steps.kind.outputs.native != 'true'
         run: |
           set -euo pipefail
           if [ -n "$SITE_ASSET" ]; then
@@ -95,11 +108,76 @@ jobs:
           ls ws/site | head
 
       - name: Install Playwright
+        if: steps.kind.outputs.native != 'true'
         run: |
           mkdir -p ws/tool && cd ws/tool
           npm init -y >/dev/null
           npm install --no-audit --no-fund playwright@1 >/dev/null
           npx playwright install --with-deps chromium >/dev/null
+
+      # --- native Android: a debug APK on an emulator. Gradle's cache from the APK packs, restore only (this job runs
+      # the app's own build code).
+      - name: Week for the Gradle cache
+        id: gradleweek
+        if: steps.kind.outputs.native == 'true'
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - name: Restore Gradle cache
+        if: steps.kind.outputs.native == 'true'
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-w${{ steps.gradleweek.outputs.week }}
+          restore-keys: gradle-${{ runner.os }}-
+      - name: Start the Android emulator
+        if: steps.kind.outputs.native == 'true'
+        run: |
+          # In the background while the APK builds: the system image download and the boot take ~3 min.
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"; test -x "$SDKM" || SDKM=$(command -v sdkmanager)
+          img="system-images;android-34;google_apis;x86_64"
+          yes | "$SDKM" --sdk_root="$SDK" --licenses >/dev/null 2>&1 || true
+          "$SDKM" --sdk_root="$SDK" --install emulator platform-tools "$img" >/dev/null
+          echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n shot -k "$img" -d pixel_6 --force >/dev/null
+          printf 'hw.ramSize=3072\ndisk.dataPartition.size=6G\nhw.keyboard=yes\n' >> "$HOME/.android/avd/shot.avd/config.ini"
+          nohup "$SDK/emulator/emulator" -avd shot -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
+            -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+      - name: Build the debug APK
+        if: steps.kind.outputs.native == 'true'
+        run: |
+          NATIVE_TASK=assembleDebug APK_OUT="$RUNNER_TEMP/app.apk" bash scripts/android-native-check.sh ws/app
+          test -f "$RUNNER_TEMP/app.apk" || { echo "no debug APK"; exit 1; }
+      - name: Install the app on the emulator
+        if: steps.kind.outputs.native == 'true'
+        run: |
+          boot() {
+            timeout 420 adb wait-for-device || return 1
+            for i in $(seq 1 120); do
+              [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && return 0; sleep 3
+            done
+            return 1
+          }
+          boot || { tail -n 40 "$RUNNER_TEMP/emulator.log"; echo "emulator did not boot"; exit 1; }
+          # 简体中文, Beijing time (Android reads both at boot: restart the framework once).
+          adb root >/dev/null 2>&1 && sleep 3 && adb wait-for-device
+          adb shell "setprop persist.sys.locale zh-CN; setprop persist.sys.timezone Asia/Shanghai; stop; start"
+          sleep 10; boot || { echo "emulator did not come back"; exit 1; }
+          for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$k" 0; done
+          adb shell settings put system screen_off_timeout 1800000
+          adb shell svc power stayon true
+          adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard || true
+          adb install -r -g "$RUNNER_TEMP/app.apk"
+          BT="$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* | sort -V | tail -1)"
+          pkg=$("$BT/aapt2" dump packagename "$RUNNER_TEMP/app.apk" 2>/dev/null || "$BT/aapt" dump badging "$RUNNER_TEMP/app.apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
+          [[ "$pkg" =~ ^[A-Za-z0-9_.]+$ ]] || { echo "no package name"; exit 1; }
+          echo "APP_PACKAGE=$pkg" >> "$GITHUB_ENV"
+          adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+          sleep 8; adb shell pidof "$pkg" || { adb logcat -d -b crash | tail -n 40; echo "::warning::the app is not running after start"; }
 
       - name: Claude Code takes the screenshots
         env:
@@ -110,6 +188,7 @@ jobs:
           GPT_AUTH_TOKEN: ${{ secrets.GPT_AUTH_TOKEN }}
           CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
           MODEL_INPUT: ${{ inputs.model }}
+          NATIVE: ${{ steps.kind.outputs.native }}
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-sonnet-5-5' }}
         run: |
           # Allow-list, as in build-app.yml.
@@ -120,10 +199,15 @@ jobs:
           npm install -g @anthropic-ai/claude-code >/dev/null
           CLAUDE_BIN=$(command -v claude || echo "$(npm prefix -g)/bin/claude")
           echo "claude: $CLAUDE_BIN"; "$CLAUDE_BIN" --version || { echo "PATH=$PATH"; ls -la "$(npm prefix -g)/bin" || true; exit 1; }
-          node scripts/serve-static.mjs ws/site 4173 > "$RUNNER_TEMP/serve.log" 2>&1 &
-          sleep 1
-          curl -sf -o /dev/null http://127.0.0.1:4173/ || { echo "site does not load"; cat "$RUNNER_TEMP/serve.log"; exit 1; }
-          cp agent/SCREENSHOTS.md ws/CLAUDE.md
+          if [ "$NATIVE" = true ]; then
+            # The adb guide plus the review section of the web guide (one review rule set for both).
+            { cat agent/SCREENSHOTS-ANDROID.md; echo; sed -n '/^## Review/,$p' agent/SCREENSHOTS.md; } > ws/CLAUDE.md
+          else
+            node scripts/serve-static.mjs ws/site 4173 > "$RUNNER_TEMP/serve.log" 2>&1 &
+            sleep 1
+            curl -sf -o /dev/null http://127.0.0.1:4173/ || { echo "site does not load"; cat "$RUNNER_TEMP/serve.log"; exit 1; }
+            cp agent/SCREENSHOTS.md ws/CLAUDE.md
+          fi
           mkdir -p ws/shots
           # The request is the user's private text: read from the event file (a step env value would be printed in the
           # public log's env header), written to a file for the AI, never echoed.

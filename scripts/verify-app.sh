@@ -31,8 +31,8 @@ case "$platforms" in *,h5,*) want_h5=true ;; esac
 case "$platforms" in *,weixin,*) want_weixin=true ;; esac
 
 missing() { echo "MISSING deliverable: $1" >> "$log"; exit 1; }
-# A native Android project (Gradle at the root, no Tauri; agent/CLAUDE.md "Native Android project") is built only
-# when the APK is packaged (./gradlew assembleRelease in the android job): no Tauri gates for it.
+# A native Android project (Gradle at the root, no Tauri; agent/CLAUDE.md "Native Android project"): no Tauri gates;
+# it is built here as the APK pack builds it (scripts/android-native-check.sh: ./gradlew assembleRelease in a copy).
 native=false
 if [ ! -f src-tauri/tauri.conf.json ] && [ -f gradlew ] && { [ -f settings.gradle ] || [ -f settings.gradle.kts ]; }; then
   native=true; want_tauri=false; want_windows=false; want_android=false
@@ -72,6 +72,11 @@ if [ "${ONLY_JEECG:-}" = "1" ]; then
     out=$(bash "$here/win-check.sh" "$PWD" 2>&1); status=$?
     if [ $status -ne 0 ]; then { echo "$out" | tail -c 12000; } > "$log"; exit 1; fi
   fi
+  # A native Android project is otherwise compiled first when the user packages the APK.
+  if $native; then
+    out=$(bash "$here/android-native-check.sh" "$PWD" 2>&1); status=$?
+    if [ $status -ne 0 ]; then { echo "$out" | tail -c 12000; } > "$log"; exit 1; fi
+  fi
   # The app's own Android plugin code (Kotlin) is otherwise compiled first when the user packages the APK.
   if $want_android; then
     out=$(bash "$here/android-check.sh" "$PWD" 2>&1); status=$?
@@ -108,6 +113,7 @@ if [ "${APP_KIND:-}" = "business" ]; then
 fi
 
 gates=()
+if $native; then gates+=("bash '$here/android-native-check.sh' \"\$PWD\""); fi
 if $want_tauri; then
   gates+=(
     "pnpm install --no-frozen-lockfile"
