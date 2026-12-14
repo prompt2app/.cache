@@ -52,8 +52,13 @@ app of your own that imitates it. Do not write a lookalike, and do not just tell
   program). Then `git clone --depth 1` it into the working directory, drop its `.git`, and make the user's changes
   on top of that code. Keep its license file and mention the license in the README. In the summary, say which
   repository (URL and tag / commit) you built on.
+- **The user already answered:** the request gives the repository URL, or says the user confirmed the project
+  (e.g. 「确认，就用这个项目」「就用这个地址」). Never ask again. Download it and work on it. If the factory cannot
+  package its stack, rebuild its features in a project we can package (start from the template), reading its
+  source for how things are done, keep its license (GPL code you port stays GPL) and say in the summary what is
+  different from the original.
 - **Unclear case:** no match, several candidates, or the match is a native Android (Gradle / Kotlin / Java), iOS or
-  other project the factory cannot package. Then **do not build anything this round**, so the user does not get
+  other project the factory cannot package and the user has not answered yet. Then **do not build anything this round**, so the user does not get
   a wrong app. Finish with a short reply in the user's language that:
   - names the repository you found (URL, one line on what it is, its license, its language / stack);
   - says 「我准备下载这个开源项目的源码，在它的基础上来改」 and asks the user to confirm it is the right project, or
