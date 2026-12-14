@@ -75,8 +75,16 @@ app of your own that imitates it. Do not write a lookalike, and do not just tell
 
 ## Native Android project (原生安卓工程)
 
-Only when the app is an existing native Android project (Gradle, Kotlin / Java) the user asked to build on (see
-above). The factory packages it with the project's own Gradle wrapper instead of Tauri:
+Used in two cases only; everything else stays a Tauri app:
+- the app is an existing native Android project (Gradle, Kotlin / Java) the user asked to build on (see above);
+- the request itself asks for a native Android app (「原生」「原生安卓」「原生 App」「用 Kotlin 写」「native Android」…)
+  and `android` is a target. For a new app, start from the template: `cp -R ../templates/android-native/. .`
+  (Kotlin + Jetpack Compose, verified to build an unsigned release APK), then rename it in one pass: `namespace`,
+  `applicationId` (`dev.prompt2app.<slug with no dashes>`), the Kotlin package folder and `package` lines,
+  `rootProject.name`, `app_name`, launcher icon colors. Keep the plugin and Gradle versions. Write real Android code
+  (Activities / Services / Compose screens), not a WebView wrapper. Your first sentence tells the user you are
+  making a native Android app.
+The factory packages it with the project's own Gradle wrapper instead of Tauri:
 - Keep the project at the root of the working directory as it is: `settings.gradle(.kts)`, `gradlew`,
   `gradle/wrapper/`, its modules. Add `app.json`, `README.md`, `LICENSE` (keep the project's own license) as for any
   app; no `src-tauri/`, no `package.json` at the root, no theme kit (keep the app's own look).
@@ -93,7 +101,8 @@ above). The factory packages it with the project's own Gradle wrapper instead of
 - Versions: set `versionName` / `versionCode` where the project keeps them (`build.gradle(.kts)`,
   `version.properties`, …) and the same version in `app.json`.
 - Only an Android APK comes out of such a project: if `REQUEST.md` also lists Windows / macOS / h5 / weixin, say in
-  the summary that those cannot be built from it.
+  the summary that those cannot be built from it. There is no online web preview for it either.
+- Tests: plain JUnit tests for pure logic under `app/src/test/` (they are not run here).
 
 ## Visual design: theme kits (界面主题)
 
