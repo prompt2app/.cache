@@ -9,8 +9,8 @@ they download). They must show what the app really does, so a visitor understand
                name, description and `features` ([title, text] pairs). Read the screens' source to know what to tap.
 - An **Android emulator is running** (Android 14, 1080×2400, x86_64 that also runs arm64 code), language 简体中文,
   time zone Asia/Shanghai. The app's debug build is installed with all runtime permissions granted. Use `adb`:
-  - package name: `$APP_PACKAGE`; start it with `adb shell monkey -p "$APP_PACKAGE" -c android.intent.category.LAUNCHER 1`
-    and restart with `adb shell am force-stop "$APP_PACKAGE"` first.
+  - package name: `$APP_PACKAGE`, start activity `$APP_ACTIVITY`: start it with `adb shell am start -W -n "$APP_ACTIVITY"`
+    and restart with `adb shell am force-stop "$APP_PACKAGE"` first (not `monkey`: it starts nothing on this emulator).
   - screenshot: `adb exec-out screencap -p > shots/01.png`
   - what is on screen: `adb shell uiautomator dump /sdcard/ui.xml >/dev/null && adb exec-out cat /sdcard/ui.xml`
     (each node has `text`, `content-desc`, `bounds="[x1,y1][x2,y2]"`; tap the center). Compose screens show their

@@ -175,7 +175,12 @@ jobs:
           pkg=$("$BT/aapt2" dump packagename "$RUNNER_TEMP/app.apk" 2>/dev/null || "$BT/aapt" dump badging "$RUNNER_TEMP/app.apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
           [[ "$pkg" =~ ^[A-Za-z0-9_.]+$ ]] || { echo "no package name"; exit 1; }
           echo "APP_PACKAGE=$pkg" >> "$GITHUB_ENV"
-          adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+          # Not `monkey -c LAUNCHER`: on the emulator it gives up ("SYS_KEYS has no physical keys") and starts nothing.
+          act=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$pkg" | tr -d '\r' | tail -1)
+          [[ "$act" == */* ]] || act=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME "$pkg" | tr -d '\r' | tail -1)
+          [[ "$act" =~ ^[A-Za-z0-9_.]+/[A-Za-z0-9_.$]+$ ]] || { echo "no launcher activity"; exit 1; }
+          echo "APP_ACTIVITY=$act" >> "$GITHUB_ENV"
+          adb shell am start -W -n "$act" || true
           sleep 8; adb shell pidof "$pkg" || { adb logcat -d -b crash | tail -n 40; echo "::warning::the app is not running after start"; }
 
       - name: Claude Code takes the screenshots
