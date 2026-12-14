@@ -2207,15 +2207,24 @@ jobs:
             // kotlin-dsl from it), so list the portal and Google explicitly after the mirror.
             s.pluginManagement.repositories { maven { url mirror }; gradlePluginPortal(); google() }
           }
+          // JitPack last: GitHub-hosted libraries (com.github.*) an AI-picked plugin may need without declaring the
+          // repository (2026-12-13: SuperLyricApi, Gradle then asked Maven Central, got 429, 4 failed packs).
+          def jitpack = 'https://jitpack.io'
           allprojects {
             buildscript.repositories { maven { url mirror } }
             repositories { maven { url mirror } }
+            repositories { maven { url jitpack; content { includeGroupByRegex 'com\\.github\\..*' } } }
           }
           settingsEvaluated { s ->
-            s.dependencyResolutionManagement.repositories { maven { url mirror } }
+            s.dependencyResolutionManagement.repositories {
+              maven { url mirror }
+              maven { url jitpack; content { includeGroupByRegex 'com\\.github\\..*' } }
+            }
           }
           GRADLE
           sed -i 's/^          //' ~/.gradle/init.d/mirror.gradle
+          # Java 11 + Kotlin 17 in one plugin module (2026-12-13) fails Kotlin's JVM-target check; both run on Android.
+          echo 'kotlin.jvm.target.validation.mode=warning' >> ~/.gradle/gradle.properties
       # tauri-android needs every module that depends on it to compile against Android API 36 or later; a third-party
       # Tauri plugin the AI picked may still say compileSdk 34 (2026-12-01: tauri-plugin-storage-access failed
       # checkReleaseAarMetadata). Raise any Android library module below 36 to 36; the app module is left as it is.
@@ -2254,11 +2263,20 @@ jobs:
             if [ -n "$SRC" ]; then pnpm tauri icon "$SRC" && echo "android icon: generated from $SRC"
             else echo "::warning::no app icon found, the APK keeps Tauri's default icon"; fi
           fi
+          # Plugin namespaces that are a Java keyword or equal to the app's (scripts/android-pack-fix.py).
+          python3 ../scripts/android-pack-fix.py .
           # Retry: transient 429/5xx from Maven repositories fail the whole Gradle run.
           for i in 1 2 3 4; do
             : > ../pack.log  # only the last attempt's output
             # arm64 only (2026-12-07): armv7 (old 32-bit phones) was about half of the build time.
             pnpm tauri android build --apk --target aarch64 2>&1 | tee -a ../pack.log && exit 0
+            # R8 "Missing classes": a library referencing hidden Android APIs (2026-12-13: SuperLyricApi ->
+            # android.os.ServiceManager). R8 writes the -dontwarn rules it needs; add them and build again at once.
+            MR=$(find src-tauri/gen/android/app/build/outputs/mapping -name missing_rules.txt 2>/dev/null | head -1)
+            if [ -n "$MR" ] && grep -q 'Missing classes detected while running R8' ../pack.log; then
+              { echo; echo '# added by the factory (R8 missing classes)'; cat "$MR"; } >> src-tauri/gen/android/app/proguard-rules.pro
+              echo "android build attempt $i: R8 missing classes, added $(grep -c . "$MR") rules"; rm -f "$MR"; continue
+            fi
             echo "android build attempt $i failed; retrying in $((i*30))s"; sleep $((i*30))
           done
           exit 1
