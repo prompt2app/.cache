@@ -33,6 +33,8 @@ def build_all(group, ids):
     """<group>-all.css: every theme of the group in one file, switched by <html data-theme="<id>"> (tTheme in theme-charts.js)."""
     base = (SRC / f"base-{group}.css").read_text(encoding="utf-8")
     parts = [f"/* Prompt2App 界面主题 {group}-all：全部 {group}-* 主题合在一起，用 <html data-theme=\"主题\"> 切换（由 build.py 生成） */\n", base]
+    if group == "biz":
+        parts.append((SRC / "biz-dropdowns.css").read_text(encoding="utf-8"))
     for tid in ids:
         tokens = (SRC / "tokens" / f"{tid}.css").read_text(encoding="utf-8")
         root, _, extra = tokens.partition("\n}\n")

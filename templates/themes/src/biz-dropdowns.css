@@ -1,0 +1,35 @@
+/* H5: uni-app rewrites button selectors to uni-button, but tTheme renders native buttons. */
+.t-theme-menu [role="menuitemradio"] {
+  display:flex; align-items:center; gap:10px; height:36px; padding:0 10px;
+  border:0; border-radius:var(--r-sm); background:transparent; color:var(--text);
+  font:inherit; font-size:14px; text-align:left; cursor:pointer;
+}
+.t-theme-menu [role="menuitemradio"]:focus-visible { outline:2px solid var(--primary); outline-offset:-2px }
+.t-theme-menu [role="menuitemradio"]:hover { background:var(--row-hover) }
+.t-theme-menu [role="menuitemradio"].on { background:var(--focus-ring); color:var(--primary); font-weight:600 }
+.t-theme-menu [role="menuitemradio"].on::after {
+  content:""; margin-left:auto; width:6px; height:6px; border-radius:50%; background:currentColor;
+}
+
+/* Match uni-app's desktop selector breakpoint. Leave touch wheels and date pickers alone. */
+@media screen and (min-width:500px) and (min-height:500px) {
+  .uni-picker-container.uni-selector-select .uni-picker-custom {
+    width:max-content !important; min-width:108px; max-width:min(280px,90vw);
+    background:var(--card); border:1px solid var(--line); border-radius:var(--r-card);
+    --uni-picker-arrow-color:var(--card); box-shadow:0 6px 20px rgba(0,0,0,.12); font:14px/1.5 var(--font);
+  }
+  .uni-selector-select .uni-picker-custom .uni-picker-select {
+    padding:5px; background:transparent; border-radius:inherit;
+  }
+  .uni-selector-select .uni-picker-select .uni-picker-item {
+    display:flex; align-items:center; gap:10px; padding:0 10px; height:36px;
+    border-radius:var(--r-sm); color:var(--text); font-size:14px; text-align:left; cursor:pointer;
+  }
+  .uni-selector-select .uni-picker-select .uni-picker-item:hover { background:var(--row-hover) }
+  .uni-selector-select .uni-picker-select .uni-picker-item.selected {
+    background:var(--focus-ring); color:var(--primary); font-weight:600;
+  }
+  .uni-selector-select .uni-picker-item.selected::after {
+    content:""; margin-left:auto; width:6px; height:6px; flex:none; border-radius:50%; background:currentColor;
+  }
+}
