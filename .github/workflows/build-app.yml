@@ -327,6 +327,11 @@ jobs:
           if [ "$MODE" = "revise" ]; then
             task="Read CLAUDE.md (especially the section 'Revising an existing app') and REQUEST.md. The current directory is an existing, working app: apply the change request with minimal, focused edits, keep every existing feature working, set the version REQUEST.md gives (leave every version number as it is when it says the version stays), and update CHANGELOG.md and README.md. Do not build, test, install dependencies, take screenshots or run the app: the factory compiles everything later when the user packages it (CLAUDE.md, 'Revising an existing app'). In your closing summary describe only what you changed; do not say that nothing was compiled or tested."
           fi
+          # 打包自动修复 (the Worker's src/packfix.js marks the request #p2a-packfix): only the compile errors, nothing else
+          # (scripts/packfix-guard.py throws the change away when other files change).
+          if [ "$MODE" = "revise" ] && sed -n '/^## Change request/,/^## Earlier request/p' REQUEST.md | grep -q '^#p2a-packfix'; then
+            task="Read CLAUDE.md (especially 'Revising an existing app') and REQUEST.md. This is a pack fix sent by the platform, not a change the user asked for: building the app's installer failed with the compiler errors given in REQUEST.md. Fix ONLY those errors, with the smallest possible edits: change only the files and lines the errors point at, plus build configuration (Cargo.toml, Gradle files, package.json, tauri.conf.json) when the error is about configuration. Do not change any feature, screen, text, flow, data or behaviour; do not refactor, rename, tidy up or improve anything else, even if you notice other problems. You may run the compiler to confirm the fix (cargo check in src-tauri, pnpm build). Set the version REQUEST.md gives and add one line to CHANGELOG.md saying the build errors were fixed; leave README.md alone. Any change to a file the errors do not name makes the platform throw the whole fix away. In your closing summary say in one short Chinese sentence which compile error you fixed."
+          fi
           # 一键复刻: the clone rules sit outside the workspace ($CLONE_PACK), the evidence in $CLONE_DIR.
           if [ "$CLONE" = "true" ]; then
             export CLONE_PACK="$RUNNER_TEMP/cpack" CLONE_DIR="$RUNNER_TEMP/clone"
@@ -447,6 +452,20 @@ jobs:
           PLATFORMS: ${{ inputs.platforms }}
           ONLY_JEECG: ${{ inputs.mode == 'revise' && '1' || '' }}
         run: scripts/verify-app.sh work "$RUNNER_TEMP/verify2.log"
+
+      # 打包自动修复: only the files the compile errors name (and build configuration) may have changed.
+      - name: Pack fix guard
+        if: steps.refusal.outputs.refused != 'true' && inputs.mode == 'revise'
+        run: |
+          sed -n '/^## Change request/,/^## Earlier request/p' work/REQUEST.md | grep -q '^#p2a-packfix' || exit 0
+          top=$(ls "$RUNNER_TEMP/parent" | head -n 1)
+          if ! out=$(python3 scripts/packfix-guard.py "$RUNNER_TEMP/parent/$top" work work/REQUEST.md); then
+            echo "$out"
+            body=$(python3 -c "import json,sys;print(json.dumps({'status':'failed','message':'packfix-guard: 自动修复改到了编译报错以外的地方，已放弃这次修复，原来的版本不受影响。'},ensure_ascii=False))")
+            scripts/callback.sh "$body"
+            exit 1
+          fi
+          echo "$out"
 
       # AI 对话记忆: the app's conversation (this run and the earlier ones it continued) for the next machine.
       - name: Save the AI conversation
