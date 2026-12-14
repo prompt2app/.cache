@@ -2266,6 +2266,8 @@ jobs:
           # Plugin namespaces that are a Java keyword or equal to the app's (scripts/android-pack-fix.py).
           python3 ../scripts/android-pack-fix.py .
           # Retry: transient 429/5xx from Maven repositories fail the whole Gradle run.
+          # pipefail: without it `build | tee` is tee's status, a failed build "succeeded" and was never retried.
+          set -o pipefail
           for i in 1 2 3 4; do
             : > ../pack.log  # only the last attempt's output
             # arm64 only (2026-12-07): armv7 (old 32-bit phones) was about half of the build time.
