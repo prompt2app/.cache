@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Publish job of dev-session.yml: puts every finished round of a dev session into its own release job-<id>.
+"""Publish job of dev-session.yml: stores every finished round of a dev session under job-<id> in the site's private
+storage (scripts/store.py; a release job-<id> only when that fails).
 
 The session job keeps each round's files in rounds/<id>/ (source zip, icon, H5 zip; see scripts/session.py) and the
 Worker serves them from its own copy meanwhile. This job runs no AI-written code, so it alone holds a token that can
@@ -32,6 +33,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from session import FILE_NAME, UUID, get_json, post_json  # noqa: E402  (signed requests, same scheme)
+import store  # noqa: E402
 
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 SEMVER = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
@@ -110,6 +112,13 @@ def release_assets(tag, repo):
 def publish_round(jid, version, paths, repo):
     tag = f"job-{jid}"
     names = [p.name for p in paths]
+    # The site's private storage first (scripts/store.py): only the files it lacks, never overwriting.
+    stored = store.names(tag)
+    if stored is not None:
+        missing = [str(p) for p in paths if p.name not in stored]
+        if not missing or store.put(tag, missing):
+            return True
+    print(f"::warning::round {jid}: private storage failed, publishing to the release instead")
     existing = release_assets(tag, repo)
     if existing is None:
         src = next((n for n in names if n.endswith("-source.zip")), "")
@@ -170,10 +179,12 @@ def main():
             bad += 1
             continue
         if isinstance(data, dict) and data.get("deleted"):
-            # Deleted while the session ran: the release must not stay public.
-            gone = subprocess.run(["gh", "release", "delete", f"job-{jid}", "--repo", repo, "--cleanup-tag", "--yes"])
-            print(f"round {jid}: deleted meanwhile, release removed again (exit {gone.returncode})")
-            if gone.returncode != 0:
+            # Deleted while the session ran: its files must not stay (stored or, after a fallback, in a release).
+            removed = store.delete(f"job-{jid}")
+            if release_assets(f"job-{jid}", repo) is not None:
+                removed = subprocess.run(["gh", "release", "delete", f"job-{jid}", "--repo", repo, "--cleanup-tag", "--yes"]).returncode == 0 and removed
+            print(f"round {jid}: deleted meanwhile, files removed again (ok={removed})")
+            if not removed:
                 bad += 1
             continue
         done += 1

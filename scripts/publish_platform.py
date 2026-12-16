@@ -6,7 +6,7 @@ Usage:  publish_platform.py <windows|macos|android|web>
         ("web" covers h5 and weixin, which one job builds.)
 
 Runs in its own small job after the platform's build job: the build jobs run AI-written code and keep a
-read-only token; only this job and publish.py may write to the release.
+read-only token; only this job and publish.py may write the job's files (scripts/store.py).
 
 Environment: JOB_ID, SLUG, PLATFORMS, MODE, GITHUB_REPOSITORY, GH_TOKEN, ARTIFACT_DIR (same as publish.py),
 plus CALLBACK_URL / CALLBACK_SECRET for scripts/callback.sh. Failures here only print a warning: the
@@ -17,12 +17,17 @@ import subprocess
 import sys
 
 import publish
+import store
 
 
 def upload(job_id, slug, version, names):
     tag = f"job-{job_id}"
-    repo = os.environ["GITHUB_REPOSITORY"]
     paths = [str(publish.OUT / n) for n in names]
+    # The site's private storage first (scripts/store.py); the public release only when that fails.
+    if store.put(tag, paths):
+        return
+    print("::warning::private storage failed, publishing to the release instead")
+    repo = os.environ["GITHUB_REPOSITORY"]
     if subprocess.run(["gh", "release", "view", tag, "--repo", repo], capture_output=True).returncode != 0:
         created = subprocess.run([
             "gh", "release", "create", tag, *paths, "--repo", repo,

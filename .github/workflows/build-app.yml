@@ -552,6 +552,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.refusal.outputs.refused != 'true'
         with:
+          retention-days: 1
           name: source
           path: source.zip
           if-no-files-found: error
@@ -782,6 +783,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.refusal.outputs.refused != 'true'
         with:
+          retention-days: 1
           name: source
           path: source.zip
           if-no-files-found: error
@@ -1089,6 +1091,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.refusal.outputs.refused != 'true'
         with:
+          retention-days: 1
           name: source
           path: source.zip
           if-no-files-found: error
@@ -1096,6 +1099,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.refusal.outputs.refused != 'true'
         with:
+          retention-days: 1
           name: bin-ppt
           path: bin-ppt
           if-no-files-found: error
@@ -1370,6 +1374,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.refusal.outputs.refused != 'true'
         with:
+          retention-days: 1
           name: source
           path: source.zip
           if-no-files-found: error
@@ -1377,6 +1382,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.refusal.outputs.refused != 'true'
         with:
+          retention-days: 1
           name: bin-doc
           path: bin-doc
           if-no-files-found: error
@@ -1961,6 +1967,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.refusal.outputs.refused != 'true'
         with:
+          retention-days: 1
           name: source
           path: source.zip
           if-no-files-found: error
@@ -1968,6 +1975,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.refusal.outputs.refused != 'true'
         with:
+          retention-days: 1
           name: bin-video
           path: bin-video
           if-no-files-found: error
@@ -2065,7 +2073,7 @@ jobs:
           printf '%s\n' "$out"
           case "$out" in *"applied: "*) echo "changed=true" >> "$GITHUB_OUTPUT" ;; esac
       - uses: actions/upload-artifact@v4
-        with: { name: source, path: source.zip, if-no-files-found: error }
+        with: { name: source, path: source.zip, if-no-files-found: error, retention-days: 1 }
       - name: Report failure
         if: failure() && steps.cfg.outcome == 'failure'
         run: scripts/callback.sh '{"status":"failed","message":"新的应用图标没能换上（图片打不开或格式不对），这次没有打包。请换一张 PNG 或 JPG 图片再试。"}'
@@ -2136,7 +2144,7 @@ jobs:
         run: scripts/pack-failed.sh windows pack.log
       - uses: actions/upload-artifact@v4
         if: steps.kind.outputs.native != 'true'
-        with: { name: bin-windows, path: out/*, if-no-files-found: error }
+        with: { name: bin-windows, path: out/*, if-no-files-found: error, retention-days: 1 }
 
   macos:
     needs: [generate, prepare]
@@ -2212,7 +2220,7 @@ jobs:
         run: scripts/pack-failed.sh macos pack.log
       - uses: actions/upload-artifact@v4
         if: steps.kind.outputs.native != 'true'
-        with: { name: bin-macos, path: out/*, if-no-files-found: error }
+        with: { name: bin-macos, path: out/*, if-no-files-found: error, retention-days: 1 }
 
   android:
     needs: [generate, prepare]
@@ -2477,7 +2485,7 @@ jobs:
         if: failure()
         run: scripts/pack-failed.sh android none
       - uses: actions/upload-artifact@v4
-        with: { name: bin-android, path: out/*, if-no-files-found: error }
+        with: { name: bin-android, path: out/*, if-no-files-found: error, retention-days: 1 }
 
   web:
     needs: [generate, prepare]
@@ -2565,11 +2573,11 @@ jobs:
             scripts/callback.sh '{"status":"building","platform":"weixin","platform_status":"failed"}'
           fi
       - uses: actions/upload-artifact@v4
-        with: { name: bin-h5, path: out-h5/*, if-no-files-found: ignore }
+        with: { name: bin-h5, path: out-h5/*, if-no-files-found: ignore, retention-days: 1 }
       - uses: actions/upload-artifact@v4
-        with: { name: bin-weixin, path: out-weixin/*, if-no-files-found: ignore }
+        with: { name: bin-weixin, path: out-weixin/*, if-no-files-found: ignore, retention-days: 1 }
       - uses: actions/upload-artifact@v4
-        with: { name: bin-webpreview, path: out-webpreview/*, if-no-files-found: ignore }
+        with: { name: bin-webpreview, path: out-webpreview/*, if-no-files-found: ignore, retention-days: 1 }
 
   webpreview:
     # Tauri apps (windows / macos / android) have no H5 site: their Vite front end is built for the browser as
@@ -2603,7 +2611,7 @@ jobs:
           if [ "$rc" = 3 ]; then exit 0; fi
           exit "$rc"
       - uses: actions/upload-artifact@v4
-        with: { name: bin-webpreview, path: out-webpreview/*, if-no-files-found: ignore }
+        with: { name: bin-webpreview, path: out-webpreview/*, if-no-files-found: ignore, retention-days: 1 }
 
   early-windows:
     # Publishes this platform's files right away so they can be downloaded while other platforms still build.

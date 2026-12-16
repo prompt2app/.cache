@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Collects the installers and source zip, publishes them as one GitHub release per job,
+"""Collects the installers and source zip, stores them in the site's private storage (scripts/store.py; the
+GitHub release job-<id> only as a fallback),
 and reports the final state to the prompt2app Worker through scripts/callback.sh.
 
 Runs at the end of the build-app workflow. Partial success is normal: if one platform
@@ -24,6 +25,8 @@ import subprocess
 import sys
 import zipfile
 from pathlib import Path
+
+import store
 
 ROOT = Path(__file__).resolve().parent.parent
 ARTIFACTS = Path(os.environ.get("ARTIFACT_DIR", "artifacts"))
@@ -182,9 +185,14 @@ def collect(platform, slug, version):
 
 
 def publish_release(job_id, slug, version, names):
+    """Stores the files in the site's private storage (scripts/store.py). Only when that fails do they go to the
+    release job-<id> as before (public, but the user still gets the files; the site reads both)."""
     tag = f"job-{job_id}"
-    repo = os.environ["GITHUB_REPOSITORY"]
     paths = [str(OUT / n) for n in names]
+    if not paths or store.put(tag, paths):
+        return
+    print("::warning::private storage failed, publishing to the release instead")
+    repo = os.environ["GITHUB_REPOSITORY"]
     exists = subprocess.run(["gh", "release", "view", tag, "--repo", repo], capture_output=True).returncode == 0
     if exists:
         if paths:  # a rebuild where every platform failed has nothing new to upload (gh needs at least one file)
@@ -266,7 +274,7 @@ def main():
     try:
         publish_release(job_id, slug, version, upload)
     except (subprocess.CalledProcessError, OSError) as err:
-        report({"status": "failed", "message": f"发布到 GitHub Release 失败：{err}"})
+        report({"status": "failed", "message": f"保存文件失败：{err}"})
         return 1
 
     failed = [p for p, s in platform_status.items() if s == "failed"]

@@ -125,9 +125,14 @@ jobs:
       - uses: actions/download-artifact@v4
         continue-on-error: true
         with: { name: compile-errors, path: errs }
-      - name: Upload to the release
+      - name: Store the project
+        # The site's private storage (scripts/store.py); the release only when that fails.
+        env:
+          ORIGIN: ${{ inputs.origin }}
         run: |
           tag="jeecgfull-$JOB_ID"
+          python3 scripts/store.py put "$tag" "art/$NAME" && exit 0
+          echo "::warning::private storage failed, publishing to the release instead"
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "$tag" --notes "完整 JeecgBoot 工程" --prerelease
           gh release upload "$tag" "art/$NAME" --repo "$GITHUB_REPOSITORY" --clobber

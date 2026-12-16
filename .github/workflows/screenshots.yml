@@ -63,10 +63,20 @@ jobs:
           [[ "$REVIEW" =~ ^(1)?$ ]] || { echo "bad review flag"; exit 1; }
 
       - name: Download the app
+        # From the site's private storage (scripts/store.py), else the release (files not moved there yet). The key is
+        # only in this step's environment: nothing of the app has run yet, and no later step sees it.
+        env:
+          CALLBACK_URL: ${{ inputs.callback_url }}
+          CALLBACK_SECRET: ${{ secrets.CALLBACK_SECRET }}
         run: |
+          [[ "$CALLBACK_URL" =~ ^https://[A-Za-z0-9.-]+/api/callback/[0-9a-f-]{36}$ ]] || { echo "bad callback url"; exit 1; }
           mkdir -p dl ws
-          gh release download "job-$JOB_ID" --repo "$GITHUB_REPOSITORY" -p "$SOURCE_ASSET" -D dl
-          if [ -n "$SITE_ASSET" ]; then gh release download "job-$JOB_ID" --repo "$GITHUB_REPOSITORY" -p "$SITE_ASSET" -D dl; fi
+          fetch() {
+            python3 -I scripts/store.py get "job-$JOB_ID" "$1" "dl/$1" && return 0
+            gh release download "job-$JOB_ID" --repo "$GITHUB_REPOSITORY" -p "$1" -D dl
+          }
+          fetch "$SOURCE_ASSET"
+          if [ -n "$SITE_ASSET" ]; then fetch "$SITE_ASSET"; fi
           mkdir -p "$RUNNER_TEMP/src" && unzip -q "dl/$SOURCE_ASSET" -d "$RUNNER_TEMP/src"
           top=$(find "$RUNNER_TEMP/src" -mindepth 1 -maxdepth 1 -type d | head -1)
           test -f "$top/app.json" || { echo "no app.json in the source zip"; exit 1; }
@@ -303,5 +313,8 @@ jobs:
           EOF
           )
           # Nothing could be shown: only the review goes back (the Worker keeps the earlier screenshots).
-          if compgen -G "upload/*" > /dev/null; then gh release upload "job-$JOB_ID" upload/* --clobber --repo "$GITHUB_REPOSITORY"; fi
+          # The site's private storage (scripts/store.py); the release only when that fails.
+          if compgen -G "upload/*" > /dev/null; then
+            python3 scripts/store.py put "job-$JOB_ID" upload/* || gh release upload "job-$JOB_ID" upload/* --clobber --repo "$GITHUB_REPOSITORY"
+          fi
           scripts/callback.sh "$body"
