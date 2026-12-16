@@ -90,7 +90,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # The head version's source (release job-<head_id>, else the Worker's copy): <slug>/... unpacked into work/.
+          # The head version's source (the site's copy, else release job-<head_id>): <slug>/... unpacked into work/.
           "$FACTORY/scripts/fetch-source.sh" "$HEAD_ID" "$RUNNER_TEMP/head.zip"
           top=$(unzip -Z1 "$RUNNER_TEMP/head.zip" | awk -F/ 'NR==1{print $1}')
           printf '%s' "$top" | grep -Eq '^[a-z0-9-]{1,60}$' || { echo "::error::unexpected top folder in the source"; exit 1; }

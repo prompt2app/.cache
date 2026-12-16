@@ -137,7 +137,7 @@ jobs:
             # Start from the parent's published source: <slug>/... unpacked into work/.
             printf '%s' "$PARENT_ID" | grep -Eq '^[0-9a-f-]{36}$' || { echo "::error::bad parent_id"; exit 1; }
             printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::bad version"; exit 1; }
-            # Release job-<parent_id>, else the Worker's copy (a dev-session round not published yet): scripts/fetch-source.sh.
+            # The site's copy (private storage, or a dev-session round not published yet), else release job-<parent_id>: scripts/fetch-source.sh.
             scripts/fetch-source.sh "$PARENT_ID" "$RUNNER_TEMP/parent.zip"
             top=$(unzip -Z1 "$RUNNER_TEMP/parent.zip" | awk -F/ 'NR==1{print $1}')
             printf '%s' "$top" | grep -Eq '^[a-z0-9-]{1,60}$' || { echo "::error::unexpected top folder in the parent source"; exit 1; }
@@ -2040,10 +2040,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Tell the Worker the rebuild started
         run: scripts/callback.sh "{\"status\":\"building\",\"run_id\":\"$GITHUB_RUN_ID\",\"message\":\"正在用已有源码重新编译。\"}"
-      - name: Fetch the source zip from the release
+      - name: Fetch the source zip
         id: src
         run: |
-          # Release job-<id>, else the Worker's copy (a dev-session round not published yet): scripts/fetch-source.sh.
+          # The site's copy (private storage, or a dev-session round not published yet), else release job-<id>: scripts/fetch-source.sh.
           scripts/fetch-source.sh "$JOB_ID" source.zip
           slug=$(unzip -Z1 source.zip | awk -F/ 'NR==1{print $1}')
           if ! printf '%s' "$slug" | grep -Eq '^[a-z0-9-]{1,60}$'; then echo "::error::unexpected top folder in source.zip"; exit 1; fi
