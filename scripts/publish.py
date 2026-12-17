@@ -74,12 +74,14 @@ def read_meta(source_zip, slug):
 def extract_icon(source_zip, slug, version):
     """Copies the app's icon out of the source zip as <slug>-<version>-icon.png (shown on the result page).
 
-    Looks at the Tauri icon source first, then the uni-app logo, then a native Android launcher icon
+    Looks at the Tauri icon source first, then the uni-app logo, Tauri's generated icons, then a native Android launcher icon
     (res/mipmap-*/ic_launcher*.png, largest density). Returns the file entry or None.
     """
     with zipfile.ZipFile(source_zip) as z:
         names = {n.split("/", 1)[1] if "/" in n else n: n for n in z.namelist()}
-        rels = ["app-icon.png", "uniapp/src/static/logo.png"]
+        # app-icon.png can be over the size limit: Tauri's own 512 px icon then.
+        rels = ["app-icon.png", "src-tauri/app-icon.png", "uniapp/src/static/logo.png",
+                "src-tauri/icons/icon.png", "src-tauri/icons/Square310x310Logo.png"]
         # Native Android: the launcher icon, largest density first.
         dens = ["xxxhdpi", "xxhdpi", "xhdpi", "hdpi", "mdpi"]
         for d in dens:
