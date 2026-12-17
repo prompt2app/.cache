@@ -545,8 +545,10 @@ jobs:
           rm -rf work/uniapp/node_modules work/uniapp/dist work/uniapp/unpackage
           scripts/clean-build-dirs.sh work
           mv work "$SLUG"
-          # Only warns (never fails): a big source zip usually means build output / caches left in the app folder.
-          SOURCE_WARN_FILES=5000 SOURCE_WARN_MB=200 python3 scripts/source-size-check.py "$SLUG" || true
+          # Warns over 200 MB (build output / caches left in the app folder?); over 300 MB the source is not kept and
+          # the user is told which big files to move out (download at first run, or let the user import them).
+          SOURCE_WARN_FILES=5000 SOURCE_WARN_MB=200 SOURCE_MAX_MB=300 SOURCE_FAIL_JSON="$RUNNER_TEMP/too-big.json" \
+            python3 scripts/source-size-check.py "$SLUG"
           zip -qr source.zip "$SLUG" -x '*/node_modules/*' '*/target/*' '*/.DS_Store'
 
       - uses: actions/upload-artifact@v4
@@ -562,7 +564,9 @@ jobs:
         env:
           MODE: ${{ inputs.mode }}
         run: |
-          if [ "$MODE" = "revise" ]; then
+          if [ -f "$RUNNER_TEMP/too-big.json" ]; then
+            scripts/callback.sh "$(cat "$RUNNER_TEMP/too-big.json")"
+          elif [ "$MODE" = "revise" ]; then
             scripts/callback.sh '{"status":"failed","message":"AI 改完的代码没有通过编译检查，原来的版本不受影响。请换一种说法再试一次。"}'
           else
             scripts/callback.sh '{"status":"failed","message":"AI 生成的程序没有通过编译和测试，请换一种说法再试一次。"}'

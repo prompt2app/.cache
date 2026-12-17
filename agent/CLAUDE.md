@@ -674,6 +674,10 @@ the user wrote their request / change request in (Chinese request → Chinese su
 plain words, no file paths or code. Mention anything you could not do and why. If anything is waiting on the user,
 end with the 「需要你提供」 section (see above). Do not leave
 stray files (no node_modules / target / dist in the source tree you hand over).
+**Keep the source small (hard limit 300 MB in total, else the factory does not save it).** A library the build
+needs may stay (e.g. an `.aar` / `.so` of tens of MB), but large data the app only uses at run time — AI / speech /
+OCR models, videos, map tiles, datasets — does not go into the project: download it on first run (with progress and
+a retry) or let the user import it in settings, and say so in 「需要你提供」 when the user has to get it.
 
 **「请你测试」 — what the user has to try on real devices.** The factory only compiles and runs automated tests;
 it cannot run the app on a real phone / computer, use two devices together, or see the screen. When this round
