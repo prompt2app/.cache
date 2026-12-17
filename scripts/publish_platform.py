@@ -13,8 +13,8 @@ plus CALLBACK_URL / CALLBACK_SECRET for scripts/callback.sh. Failures here only 
 final publish step uploads the same files again.
 """
 import os
-import subprocess
 import sys
+import time
 
 import publish
 import store
@@ -23,21 +23,13 @@ import store
 def upload(job_id, slug, version, names):
     tag = f"job-{job_id}"
     paths = [str(publish.OUT / n) for n in names]
-    # The site's private storage first (scripts/store.py); the public release only when that fails.
+    # The site's private storage (scripts/store.py), once more after a pause; never a public release.
     if store.put(tag, paths):
         return
-    print("::warning::private storage failed, publishing to the release instead")
-    repo = os.environ["GITHUB_REPOSITORY"]
-    if subprocess.run(["gh", "release", "view", tag, "--repo", repo], capture_output=True).returncode != 0:
-        created = subprocess.run([
-            "gh", "release", "create", tag, *paths, "--repo", repo,
-            "--title", f"{slug} {version} ({job_id[:8]})",
-            "--notes", f"{slug} {version}，由 prompt2app 自动生成。", "--latest=false",
-        ])
-        if created.returncode == 0:
-            return
-        # Another platform's job created the release at the same moment: upload into it.
-    publish.run(["gh", "release", "upload", tag, *paths, "--clobber", "--repo", repo])
+    time.sleep(60)
+    if store.put(tag, paths):
+        return
+    raise SystemExit("::error::private storage failed")
 
 
 def main():

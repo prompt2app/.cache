@@ -317,8 +317,8 @@ jobs:
           EOF
           )
           # Nothing could be shown: only the review goes back (the Worker keeps the earlier screenshots).
-          # The site's private storage (scripts/store.py); the release only when that fails.
+          # The site's private storage (scripts/store.py), once more after a pause; never a public release.
           if compgen -G "upload/*" > /dev/null; then
-            python3 scripts/store.py put "job-$JOB_ID" upload/* || gh release upload "job-$JOB_ID" upload/* --clobber --repo "$GITHUB_REPOSITORY"
+            python3 scripts/store.py put "job-$JOB_ID" upload/* || { sleep 60; python3 scripts/store.py put "job-$JOB_ID" upload/*; } || echo "::error::private storage failed"
           fi
           scripts/callback.sh "$body"

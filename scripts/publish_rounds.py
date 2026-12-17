@@ -29,6 +29,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -111,34 +112,18 @@ def release_assets(tag, repo):
 
 def publish_round(jid, version, paths, repo):
     tag = f"job-{jid}"
-    names = [p.name for p in paths]
-    # The site's private storage first (scripts/store.py): only the files it lacks, never overwriting.
-    stored = store.names(tag)
-    if stored is not None:
-        missing = [str(p) for p in paths if p.name not in stored]
-        if not missing or store.put(tag, missing):
-            return True
-    print(f"::warning::round {jid}: private storage failed, publishing to the release instead")
-    existing = release_assets(tag, repo)
-    if existing is None:
-        src = next((n for n in names if n.endswith("-source.zip")), "")
-        slug = src[: -len(f"-{version}-source.zip")] if version and src.endswith(f"-{version}-source.zip") else ""
-        slug = slug if re.match(r"^[a-z0-9-]{1,60}$", slug) else "app"
-        notes = f"{slug} {version}，由 prompt2app 自动生成。\n\n" + "\n".join(f"- {n}" for n in names)
-        created = subprocess.run([
-            "gh", "release", "create", tag, *map(str, paths), "--repo", repo,
-            "--title", f"{slug} {version} ({jid[:8]})".replace("  ", " "), "--notes", notes, "--latest=false",
-        ])
-        if created.returncode == 0:
-            return True
-        existing = release_assets(tag, repo)
-        if existing is None:
-            return False
-    # The release exists (a partial earlier run, or created meanwhile): add only what it lacks, never overwrite.
-    missing = [str(p) for p in paths if p.name not in existing]
-    if not missing:
-        return True
-    return subprocess.run(["gh", "release", "upload", tag, *missing, "--repo", repo]).returncode == 0
+    # The site's private storage (scripts/store.py): only the files it lacks, never overwriting. Once more after a
+    # pause when that fails; never a public release.
+    for attempt in range(2):
+        if attempt:
+            time.sleep(60)
+        stored = store.names(tag)
+        if stored is not None:
+            missing = [str(p) for p in paths if p.name not in stored]
+            if not missing or store.put(tag, missing):
+                return True
+    print(f"::error::round {jid}: private storage failed")
+    return False
 
 
 def main():

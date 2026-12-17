@@ -19,6 +19,7 @@ Environment:
 """
 import json
 import os
+import time
 import re
 import shutil
 import subprocess
@@ -193,24 +194,16 @@ def collect(platform, slug, version):
 
 
 def publish_release(job_id, slug, version, names):
-    """Stores the files in the site's private storage (scripts/store.py). Only when that fails do they go to the
-    release job-<id> as before (public, but the user still gets the files; the site reads both)."""
+    """Stores the files in the site's private storage (scripts/store.py), once more after a pause when that fails.
+    Never in a public release: the run fails instead."""
     tag = f"job-{job_id}"
     paths = [str(OUT / n) for n in names]
     if not paths or store.put(tag, paths):
         return
-    print("::warning::private storage failed, publishing to the release instead")
-    repo = os.environ["GITHUB_REPOSITORY"]
-    exists = subprocess.run(["gh", "release", "view", tag, "--repo", repo], capture_output=True).returncode == 0
-    if exists:
-        if paths:  # a rebuild where every platform failed has nothing new to upload (gh needs at least one file)
-            run(["gh", "release", "upload", tag, *paths, "--clobber", "--repo", repo])
+    time.sleep(60)
+    if store.put(tag, paths):
         return
-    notes = f"{slug} {version}，由 prompt2app 自动生成。\n\n" + "\n".join(f"- {n}" for n in names)
-    run([
-        "gh", "release", "create", tag, *paths, "--repo", repo,
-        "--title", f"{slug} {version} ({job_id[:8]})", "--notes", notes, "--latest=false",
-    ])
+    raise SystemExit("::error::private storage failed")
 
 
 def report(body):
