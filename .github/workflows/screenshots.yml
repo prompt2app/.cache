@@ -233,7 +233,8 @@ jobs:
           cd ws
           "$CLAUDE_BIN" -p "Read CLAUDE.md and do what it says: $task" \
             --model "$CLAUDE_MODEL" --dangerously-skip-permissions --max-turns "$turns" \
-            --output-format stream-json --verbose > "$RUNNER_TEMP/agent.raw.log" 2>&1 || echo "::warning::claude exited with an error"
+            --output-format stream-json --verbose > "$RUNNER_TEMP/agent.raw.log" 2>&1 \
+            || { echo "::warning::claude exited with an error"; python3 ../scripts/ai_error.py "$RUNNER_TEMP/agent.raw.log" || true; }
 
       - name: Check the screenshots
         run: |
