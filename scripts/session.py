@@ -228,6 +228,7 @@ def child_env(extra=None, ai=False, model=None):
     scripts/ai-env.sh does in build-app.yml). GPT_* themselves never reach a child."""
     env = dict(os.environ)
     gpt_url, gpt_token = env.pop("GPT_BASE_URL", ""), env.pop("GPT_AUTH_TOKEN", "")
+    ds_key = env.pop("DEEPSEEK_API_KEY", "")
     if ai:
         env.pop("CALLBACK_SECRET", None)
         env.pop("GH_TOKEN", None)
@@ -235,9 +236,11 @@ def child_env(extra=None, ai=False, model=None):
     if ai:
         env.setdefault("CLAUDE_CODE_AUTO_COMPACT_WINDOW", AUTO_COMPACT_WINDOW)
     if ai and str(model or "").startswith(("gpt-", "deepseek-")):
-        if not gpt_url or not gpt_token:
+        if (not gpt_url or not gpt_token) and not (str(model).startswith("deepseek-") and ds_key):
             log(f"::error::model {model} needs the secrets GPT_BASE_URL and GPT_AUTH_TOKEN")
         env["ANTHROPIC_BASE_URL"], env["ANTHROPIC_AUTH_TOKEN"] = gpt_url, gpt_token
+        if str(model).startswith("deepseek-") and ds_key:  # DeepSeek's own API (as scripts/ai-env.sh)
+            env["ANTHROPIC_BASE_URL"], env["ANTHROPIC_AUTH_TOKEN"] = "https://api.deepseek.com/anthropic", ds_key
         env.pop("ANTHROPIC_API_KEY", None)
         for v in ("ANTHROPIC_DEFAULT_HAIKU_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL",
                   "ANTHROPIC_SMALL_FAST_MODEL", "CLAUDE_CODE_SUBAGENT_MODEL"):
