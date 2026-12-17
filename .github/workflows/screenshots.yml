@@ -236,7 +236,7 @@ jobs:
             --output-format stream-json --verbose > "$RUNNER_TEMP/agent.raw.log" 2>&1 \
             || { echo "::warning::claude exited with an error"; python3 ../scripts/ai_error.py "$RUNNER_TEMP/agent.raw.log" || true; }
           # How the run ended (subtype, steps), no content: this log is public.
-          jq -rc 'select(.type=="result") | {subtype, num_turns, is_error, duration_ms}' "$RUNNER_TEMP/agent.raw.log" 2>/dev/null | tail -1 || true
+          jq -Rrc 'fromjson? | select(.type=="result") | {subtype, num_turns, is_error, duration_ms}' "$RUNNER_TEMP/agent.raw.log" 2>/dev/null | tail -1 || true
 
       - name: Check the screenshots
         run: |
