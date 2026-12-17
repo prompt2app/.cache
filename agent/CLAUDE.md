@@ -84,6 +84,11 @@ Used in two cases only; everything else stays a Tauri app:
   `rootProject.name`, `app_name`, launcher icon colors. Keep the plugin and Gradle versions. Write real Android code
   (Activities / Services / Compose screens), not a WebView wrapper. Your first sentence tells the user you are
   making a native Android app.
+- **App icon (new apps):** make a 1024×1024 `app-icon.png` at the root as for a Tauri app (step 5 below: `$GEN_IMAGE`,
+  else Python + Pillow; the website shows it as the app's icon) and use it as the launcher icon: Pillow-resize it into
+  `app/src/main/res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png` and `ic_launcher_round.png`
+  (48 / 72 / 96 / 144 / 192 px) and delete `mipmap-anydpi-v26/ic_launcher*.xml` and the template's
+  `drawable/ic_launcher_*.xml`, so the PNGs are used. An existing project keeps its own icon.
 The factory packages it with the project's own Gradle wrapper instead of Tauri:
 - Keep the project at the root of the working directory as it is: `settings.gradle(.kts)`, `gradlew`,
   `gradle/wrapper/`, its modules. Add `app.json`, `README.md`, `LICENSE` (keep the project's own license) as for any
