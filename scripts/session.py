@@ -697,7 +697,7 @@ class Session:
         try:
             self.callback(jid, {"status": "generating", "run_id": self.run_id})
             if not SEMVER.match(version):
-                self.finish(jid, {"status": "failed", "message": "版本号不对，这次修改没有开始，请重新发送。"})
+                self.finish(jid, {"status": "failed", "message": "版本号不对，这次修改没有开始，请重新发送。", "refund": True})
                 return
             if parent and parent != self.head:
                 # Another round of the same parent came first (two quick messages, two tabs): start from the parent
@@ -705,7 +705,7 @@ class Session:
                 sha = self.shas.get(parent)
                 if not sha:
                     log(f"::warning::round {jid}: parent {parent} is not a version this session holds (head {self.head})")
-                    self.finish(jid, {"status": "failed", "message": "版本已变化，这次修改没有开始，请重新发送。"})
+                    self.finish(jid, {"status": "failed", "message": "版本已变化，这次修改没有开始，请重新发送。", "refund": True})
                     return
                 log(f"round {jid}: switching the workspace from {self.head} to its parent {parent}")
                 self.checkout(sha)
@@ -720,14 +720,14 @@ class Session:
         except OutOfTime:
             self.restore()
             shutil.rmtree(self.rounds / jid, ignore_errors=True)
-            self.finish(jid, {"status": "failed", "message": "开发环境到时间了，这次修改没有完成，请重新发送。"})
+            self.finish(jid, {"status": "failed", "message": "开发环境到时间了，这次修改没有完成，请重新发送。", "refund": True})
             raise
         except Exception as err:  # noqa: BLE001 - one bad round must never end the session
             log(f"::warning::round {jid} crashed: {err!r}")
             self.restore()
             shutil.rmtree(self.rounds / jid, ignore_errors=True)
             if not self.cancel.is_set():
-                self.finish(jid, {"status": "failed", "message": "开发环境出错了，这次修改没有完成，原来的版本不受影响。请重新发送。"})
+                self.finish(jid, {"status": "failed", "message": "开发环境出错了，这次修改没有完成，原来的版本不受影响。请重新发送。", "refund": True})
         finally:
             stop.set()
             watcher.join(timeout=20)
@@ -1184,7 +1184,7 @@ class Session:
             elif f["kind"] == "source-zip":
                 self.restore()
                 shutil.rmtree(rounds_dir, ignore_errors=True)
-                self.finish(jid, {"status": "failed", "message": "保存源码失败，原来的版本不受影响。请重新发送。"})
+                self.finish(jid, {"status": "failed", "message": "保存源码失败，原来的版本不受影响。请重新发送。", "refund": True})
                 return
             elif f["kind"] == "h5-zip":
                 states["h5"] = "failed"
@@ -1228,14 +1228,14 @@ class Session:
             # made on top of it can still start from it, and so the publish job can publish it if the Worker lists it.
             self.shas[jid] = sha
             log(f"::warning::round {jid}: done callback not delivered ({status}); rolled back, will report failed")
-            self.pending.append((jid, {"status": "failed", "message": "开发环境出错了，这次修改没有完成，原来的版本不受影响。请重新发送。"}))
+            self.pending.append((jid, {"status": "failed", "message": "开发环境出错了，这次修改没有完成，原来的版本不受影响。请重新发送。", "refund": True}))
             return
         shutil.rmtree(rounds_dir, ignore_errors=True)
         if isinstance(data, dict) and data.get("ignored"):
             log(f"round {jid}: done callback ignored (cancelled or deleted meanwhile); rolled back")
         else:
             log(f"::warning::round {jid}: done callback refused ({status} {data}); rolled back")
-            self.finish(jid, {"status": "failed", "message": "开发环境出错了，这次修改没有完成，原来的版本不受影响。请重新发送。"})
+            self.finish(jid, {"status": "failed", "message": "开发环境出错了，这次修改没有完成，原来的版本不受影响。请重新发送。", "refund": True})
 
     # -- main loop
 
