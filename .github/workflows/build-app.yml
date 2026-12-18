@@ -2561,11 +2561,14 @@ jobs:
           fi
           if ! grep -q 'static/config.js' "$stage/index.html"; then
             python3 -I - "$stage/index.html" <<'PY'
-          import sys
+          import re, sys
           p = sys.argv[1]
           s = open(p, encoding="utf-8").read()
           tag = '<script src="./static/config.js"></script>'
-          if "</head>" in s:
+          m = re.search(r"<script\b", s, re.I)
+          if m:
+              s = s[:m.start()] + tag + "\n  " + s[m.start():]
+          elif "</head>" in s:
               s = s.replace("</head>", f"  {tag}\n</head>", 1)
           else:
               s = tag + "\n" + s

@@ -111,9 +111,50 @@ PACKFIX_TASK = ("Read CLAUDE.md (especially 'Revising an existing app') and REQU
                 "tauri.conf.json) when the error is about configuration. Do not change any feature, screen, text, flow, "
                 "data or behaviour; do not refactor, rename, tidy up or improve anything else. Set the version "
                 "REQUEST.md gives and add one line to CHANGELOG.md saying the build errors were fixed; leave README.md "
-                "alone. Always write every user-facing message (progress updates, task list, and closing summary) "
+                "alone. Any change to a file the errors do not name makes the platform throw the whole fix away. "
+                "Always write every user-facing message (progress updates, task list, and closing summary) "
                 "strictly in the language of the user's request in REQUEST.md — if the request is in Chinese, write "
-                "ONLY in Simplified Chinese, never switch to English because of English compiler logs.")
+                "ONLY in Simplified Chinese, never switch to English because of English compiler logs; in your "
+                "closing summary say in one short Chinese sentence which compile error you fixed.")
+
+H5_DEFAULT_CONFIG = (
+    "// 后端接口地址配置（修改后保存并刷新页面即可生效，无需重新打包）\n"
+    "// 留空表示使用同域反代（如 Nginx 代理 /api）或演示模式\n"
+    "window.__APP_CONFIG__ = {\n"
+    "  apiBaseUrl: \"\",\n"
+    "};\n"
+)
+
+
+def is_packfix_request(text):
+    """True only when the current change-request section (not Earlier request) carries #p2a-packfix."""
+    i = text.find("## Change request")
+    if i < 0:
+        return False
+    j = text.find("## Earlier request", i)
+    section = text[i:j if j > i else len(text)]
+    return any(line.startswith("#p2a-packfix") for line in section.splitlines())
+
+
+def ensure_h5_config(stage):
+    """Ensure the built H5 folder ships static/config.js and loads it before any script in index.html."""
+    cfg = stage / "static" / "config.js"
+    if not cfg.exists():
+        cfg.parent.mkdir(parents=True, exist_ok=True)
+        cfg.write_text(H5_DEFAULT_CONFIG, encoding="utf-8")
+    index = stage / "index.html"
+    if index.is_file():
+        html = index.read_text(encoding="utf-8", errors="replace")
+        if "static/config.js" not in html:
+            tag = '<script src="./static/config.js"></script>'
+            m = re.search(r"<script\b", html, re.I)
+            if m:
+                html = html[:m.start()] + tag + "\n  " + html[m.start():]
+            elif "</head>" in html:
+                html = html.replace("</head>", f"  {tag}\n</head>", 1)
+            else:
+                html = tag + "\n" + html
+            index.write_text(html, encoding="utf-8")
 
 
 def log(msg):
@@ -1092,9 +1133,12 @@ class Session:
                 if h5_ok:
                     # Static site folder + a short how-to, zipped like the web job does: <slug>-h5/ + README.txt.
                     h5 = tmp / "h5"
-                    shutil.copytree(self.work / "uniapp" / "dist" / "build" / "h5", h5 / f"{slug}-h5")
+                    stage = h5 / f"{slug}-h5"
+                    shutil.copytree(self.work / "uniapp" / "dist" / "build" / "h5", stage)
+                    ensure_h5_config(stage)
                     (h5 / "README.txt").write_text(
                         "把整个文件夹放到任意网站空间（Nginx、OSS、Pages 等）即可访问。\n"
+                        f"修改后端接口地址：直接编辑 {slug}-h5/static/config.js 里的 apiBaseUrl，保存后刷新页面即生效，无需重新打包。\n"
                         "本机试用：在这个文件夹里运行  npx serve  再打开提示的网址（不能直接双击 index.html）。\n",
                         encoding="utf-8")
                     zname = f"{slug}-{version}-h5.zip"
@@ -1155,8 +1199,7 @@ class Session:
 
         self.jeecg_ref()
         self.new_request = True  # claude_once names the new request when it continues a conversation
-        req_text = self.read_request()
-        is_packfix = "\n#p2a-packfix" in req_text or req_text.startswith("#p2a-packfix")
+        is_packfix = is_packfix_request(self.read_request())
         self.claude(with_project_map(PACKFIX_TASK if is_packfix else TASK, self.work), raw_log, CLAUDE_TIMEOUT, watch_activity=True)
         self.new_request = False
         # The agent log is not printed (2026-12-06): this repository is public and it holds the user's request and code.
@@ -1190,6 +1233,32 @@ class Session:
                 self.restore()
                 self.finish(jid, {"status": "failed", "message": "AI 改完的代码没有通过编译，原来的版本不受影响。请换一种说法再试一次。"})
                 return
+
+        if is_packfix:
+            parent_dir = rdir / "packfix-parent"
+            shutil.rmtree(parent_dir, ignore_errors=True)
+            parent_dir.mkdir(parents=True, exist_ok=True)
+            try:
+                sha = self.shas.get(self.head) or "HEAD"
+                arc = subprocess.run(
+                    ["git", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "archive", sha],
+                    cwd=str(self.work), capture_output=True, env=git_env(),
+                )
+                if arc.returncode == 0:
+                    ext = subprocess.run(["tar", "-x", "-C", str(parent_dir)], input=arc.stdout, capture_output=True)
+                    if ext.returncode == 0:
+                        guard = subprocess.run(
+                            [sys.executable, str(SCRIPTS / "packfix-guard.py"), str(parent_dir), str(self.work), str(self.work / "REQUEST.md")],
+                            capture_output=True, text=True, env=child_env(),
+                        )
+                        if guard.stdout.strip():
+                            log(guard.stdout.strip())
+                        if guard.returncode != 0:
+                            self.restore()
+                            self.finish(jid, {"status": "failed", "message": "packfix-guard: 自动修复改到了编译报错以外的地方，已放弃这次修复，原来的版本不受影响。"})
+                            return
+            finally:
+                shutil.rmtree(parent_dir, ignore_errors=True)
 
         app, slug, version, files, states = self.package(jid, plats, ok)
         rounds_dir = self.rounds / jid
