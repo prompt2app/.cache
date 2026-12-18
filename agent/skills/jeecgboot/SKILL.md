@@ -161,8 +161,9 @@ VALUES ('<slug>_menu_goods', '<slug>_menu_root', '商品管理', '/<slug>/goods'
 INSERT INTO sys_permission(id, parent_id, name, url, component, is_route, component_name, redirect, menu_type, perms, perms_type, sort_no, always_show, icon, is_leaf, keep_alive, hidden, hide_tab, description, create_by, create_time, update_by, update_time, del_flag, rule_flag, status, internal_or_external)
 VALUES ('<slug>_btn_goods_add', '<slug>_menu_goods', '添加商品', NULL, NULL, 0, NULL, NULL, 2, '<slug>:<table>:add', '1', NULL, 0, NULL, 1, 0, 0, 0, NULL, 'admin', NOW(), NULL, NULL, 0, 0, '1', 0);
 -- grant EVERY row above to the admin role (official admin role id), so admin sees the menu right away
-INSERT INTO sys_role_permission (id, role_id, permission_id, data_rule_ids, operate_date, operate_ip)
-SELECT REPLACE(UUID(), '-', ''), r.id, p.id FROM sys_permission p JOIN sys_role r ON r.role_code = 'admin'
+-- use MD5(CONCAT(r.id, ':', p.id)) instead of REPLACE(UUID(), '-', ''): MySQL 8 may evaluate UUID() once across rows in INSERT...SELECT and fail with Duplicate entry
+INSERT INTO sys_role_permission (id, role_id, permission_id)
+SELECT MD5(CONCAT(r.id, ':', p.id)), r.id, p.id FROM sys_permission p JOIN sys_role r ON r.role_code = 'admin'
  WHERE p.id IN ('<slug>_menu_root', '<slug>_menu_goods', '<slug>_btn_goods_add' /* … every id */)
    AND NOT EXISTS (SELECT 1 FROM sys_role_permission x WHERE x.role_id = r.id AND x.permission_id = p.id);
 ```

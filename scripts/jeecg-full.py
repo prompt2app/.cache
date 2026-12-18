@@ -36,6 +36,59 @@ def write(p, s):
         f.write(s)
 
 
+def _split_sql_list(s):
+    parts, cur, depth, q = [], [], 0, None
+    i, n = 0, len(s)
+    while i < n:
+        c = s[i]
+        if q:
+            cur.append(c)
+            if c == "\\" and i + 1 < n:
+                cur.append(s[i + 1]); i += 2; continue
+            if c == q:
+                q = None
+            i += 1; continue
+        if c in "'\"":
+            q = c; cur.append(c)
+        elif c == "(":
+            depth += 1; cur.append(c)
+        elif c == ")" and depth:
+            depth -= 1; cur.append(c)
+        elif c == "," and depth == 0:
+            parts.append("".join(cur).strip()); cur = []
+        else:
+            cur.append(c)
+        i += 1
+    if cur or parts:
+        parts.append("".join(cur).strip())
+    return [p for p in parts if p]
+
+
+def repair_role_permission_sql(text):
+    """Fix two legacy SQL bugs in INSERT INTO sys_role_permission ... SELECT statements:
+    1) column count mismatch (e.g. 6 columns listed with only 3 SELECT expressions);
+    2) REPLACE(UUID(), '-', '') / UUID() in SELECT (can be constant-folded by MySQL 8 -> Duplicate PK).
+    """
+    pat = re.compile(
+        r"(INSERT\s+(?:IGNORE\s+)?INTO\s+`?sys_role_permission`?\s*)\(([^)]*)\)(\s*SELECT\s+)(.*?)(\s+FROM\b)",
+        re.I | re.S,
+    )
+
+    def repl(m):
+        prefix, col_str, sel_kw, sel_str, from_kw = m.groups()
+        cols = _split_sql_list(col_str)
+        exprs = _split_sql_list(sel_str)
+        if len(cols) > len(exprs) and len(exprs) >= 3:
+            col_names = [c.strip("`").lower() for c in cols[:len(exprs)]]
+            if col_names[:3] == ["id", "role_id", "permission_id"]:
+                cols = cols[:len(exprs)]
+        if len(exprs) >= 3 and re.search(r"\bUUID\s*\(\s*\)", exprs[0], re.I):
+            exprs[0] = f"MD5(CONCAT({exprs[1]}, ':', {exprs[2]}))"
+        return f"{prefix}({', '.join(cols)}){sel_kw}{', '.join(exprs)}{from_kw}"
+
+    return pat.sub(repl, text)
+
+
 def main(src_zip, jb, out, strict=False):
     work = os.path.join(out, "_src")
     shutil.rmtree(work, ignore_errors=True)
@@ -154,7 +207,11 @@ def main(src_zip, jb, out, strict=False):
                 os.makedirs(sql_dir, exist_ok=True)
                 rel = os.path.relpath(os.path.join(dirpath, f), app).replace(os.sep, "/")
                 name = f if f not in sqls else rel.replace("/", "_")
-                shutil.copy2(os.path.join(dirpath, f), os.path.join(sql_dir, name))
+                dst_sql = os.path.join(sql_dir, name)
+                if strict:
+                    shutil.copy2(os.path.join(dirpath, f), dst_sql)
+                else:
+                    write(dst_sql, repair_role_permission_sql(read(os.path.join(dirpath, f))))
                 sqls.append(name)
 
     # Menu fixes the AI's SQL may miss, so the pages show for admin right after the scripts run: a top-level menu
@@ -176,7 +233,7 @@ USE `jeecg-boot`;
 UPDATE sys_permission SET url = '{top}', component = 'layouts/default/index'
  WHERE id IN ({ids}) AND (parent_id IS NULL OR parent_id = '') AND (url IS NULL OR url = '');
 INSERT INTO sys_role_permission (id, role_id, permission_id)
-SELECT REPLACE(UUID(), '-', ''), r.id, p.id FROM sys_permission p JOIN sys_role r ON r.role_code = 'admin'
+SELECT MD5(CONCAT(r.id, ':', p.id)), r.id, p.id FROM sys_permission p JOIN sys_role r ON r.role_code = 'admin'
  WHERE p.id IN ({ids})
    AND NOT EXISTS (SELECT 1 FROM sys_role_permission x WHERE x.role_id = r.id AND x.permission_id = p.id);
 """
@@ -202,6 +259,8 @@ SELECT REPLACE(UUID(), '-', ''), r.id, p.id FROM sys_permission p JOIN sys_role 
 - 本系统的说明文档：`{slug}-docs/`
 
 ## 启动步骤
+
+> 提示：Windows 解压建议解压到较短目录（如 `D:\\jb`），避免超出 Windows 260 字符路径限制。
 
 1. 准备 MySQL 5.7+ / 8.0 和 Redis，新建数据库 `jeecg-boot`（utf8mb4）。
 2. 先执行 JeecgBoot 自带的初始化脚本 `jeecg-boot/db/{base_sql[0] if base_sql else "jeecgboot-mysql-5.7.sql"}`，再按顺序执行 `jeecg-boot/db/{slug}/` 里本系统的脚本：{" → ".join(f"`{x}`" for x in sqls)}（建表、字典、菜单和权限；最后一个把菜单授权给 admin 角色）。

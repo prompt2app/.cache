@@ -95,6 +95,34 @@ def parse_values(text, i):
     return rows, i
 
 
+def split_sql_list(s):
+    parts, cur, depth, q = [], [], 0, None
+    i, n = 0, len(s)
+    while i < n:
+        c = s[i]
+        if q:
+            cur.append(c)
+            if c == "\\" and i + 1 < n:
+                cur.append(s[i + 1]); i += 2; continue
+            if c == q:
+                q = None
+            i += 1; continue
+        if c in "'\"":
+            q = c; cur.append(c)
+        elif c == "(":
+            depth += 1; cur.append(c)
+        elif c == ")" and depth:
+            depth -= 1; cur.append(c)
+        elif c == "," and depth == 0:
+            parts.append("".join(cur).strip()); cur = []
+        else:
+            cur.append(c)
+        i += 1
+    if cur or parts:
+        parts.append("".join(cur).strip())
+    return [p for p in parts if p]
+
+
 def inserts(sql, table):
     """[{col: value}] of every INSERT INTO <table> (cols) VALUES … in the SQL."""
     out = []
@@ -184,11 +212,19 @@ def main(root):
 
     grants = inserts(sql, "sys_role_permission")
     granted = {g.get("permission_id") for g in grants if g.get("role_id") == ADMIN_ROLE_ID}
-    by_role_code = re.search(r"INSERT\s+INTO\s+`?sys_role_permission`?.*?role_code\s*=\s*'admin'", sql, re.I | re.S)
+    by_role_code = re.search(r"INSERT\s+(?:IGNORE\s+)?INTO\s+`?sys_role_permission`?.*?role_code\s*=\s*'admin'", sql, re.I | re.S)
     if perms and not by_role_code:
         missing = [i for i in ids if i not in granted]
         if missing:
             errs.append(f"{len(missing)} sys_permission rows are not granted to the admin role (sys_role_permission, role_id '{ADMIN_ROLE_ID}' or SELECT … JOIN sys_role r ON r.role_code = 'admin'), e.g. {', '.join(sorted(missing)[:5])}")
+
+    for m in re.finditer(r"INSERT\s+(?:IGNORE\s+)?INTO\s+`?sys_role_permission`?\s*\(([^)]*)\)\s*SELECT\s+(.*?)\s+FROM\b", sql, re.I | re.S):
+        cols = split_sql_list(m.group(1))
+        exprs = split_sql_list(m.group(2))
+        if len(cols) != len(exprs):
+            errs.append(f"sys_role_permission INSERT...SELECT has {len(cols)} columns ({', '.join(cols)}) but SELECT returns {len(exprs)} expressions")
+        if exprs and re.search(r"\bUUID\s*\(\s*\)", exprs[0], re.I):
+            errs.append("sys_role_permission INSERT...SELECT uses UUID() for id: MySQL 8 may constant-fold UUID() across rows and fail with Duplicate entry; use MD5(CONCAT(r.id, ':', p.id)) instead")
 
     for e in errs:
         print(e)

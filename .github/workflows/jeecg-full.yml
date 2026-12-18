@@ -59,9 +59,19 @@ jobs:
           cd "$RUNNER_TEMP/out"
           slug=$(python3 -c 'import json;print(json.load(open("meta.json"))["slug"])')
           ver=$(python3 -c 'import json;print(json.load(open("meta.json"))["version"] or "1.0.0")')
-          name="${slug}-${ver}-jeecgboot-full.zip"
+          short_slug=$(python3 -c 'import sys; s=sys.argv[1][:16].rstrip("-"); print(s or "app")' "$slug")
+          name="${short_slug}-${ver}-jb.zip"
           printf '%s' "$name" | grep -Eq '^[A-Za-z0-9._-]{1,160}$' || { echo "::error::bad file name $name"; exit 1; }
-          zip -qr "$RUNNER_TEMP/$name" "${slug}-jeecgboot" -x '*/.git/*' '*/node_modules/*' '*/target/*'
+          # Zip from inside ${slug}-jeecgboot so entries sit at zip root (no extra nested wrapper folder on Windows MAX_PATH).
+          (cd "${slug}-jeecgboot" && zip -qr "$RUNNER_TEMP/$name" . -x '*/.git/*' '.git/*' '*/node_modules/*' '*/target/*')
+          python3 - "$RUNNER_TEMP/$name" <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              longest = max(((len(n), n) for n in z.namelist()), default=(0, ""))
+          print(f"max zip path len: {longest[0]} ({longest[1]})")
+          if longest[0] > 215:
+              print(f"::warning::zip path length {longest[0]} may exceed Windows 260-char MAX_PATH on deep extract dirs")
+          PY
           ls -la "$RUNNER_TEMP/$name"
           echo "name=$name" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
@@ -90,7 +100,7 @@ jobs:
       - name: Compile the module
         id: mvn
         run: |
-          cd art && unzip -q *.zip && cd */jeecg-boot
+          cd art && unzip -q *.zip && { cd jeecg-boot 2>/dev/null || cd */jeecg-boot; }
           mods=$(ls -d jeecg-boot-module/jeecg-module-* | grep -v '/jeecg-module-demo$' | paste -sd, -)
           echo "modules: $mods"
           if mvn -B -q -DskipTests -pl "$mods" -am compile > "$RUNNER_TEMP/mvn.log" 2>&1; then
