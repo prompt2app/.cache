@@ -50,6 +50,11 @@ queryById with the form design, drag-page delete, myTodo, …). Use the skill sc
    **Change**: work on `$QQY_APP_ID` only (`--app-id "$QQY_APP_ID"`, never `--create-app`); the earlier specs are already
    in `qqy/`. Change the specs, then apply the change with the skill's scripts (`--only` / `--from`, the 建后套件, the
    update scripts). Keep everything the user did not ask to change.
+   **Write the delivery files early, not at the end.** As soon as the app exists (right after `--create-app` for a new
+   app, or right after the first change for an existing one), write the top-level `app.json` (with the real
+   `qqy_app_id`), `README.md` and `qqy/replay.sh` (see below), and keep updating them as you go. A long build can run
+   out of turns before reaching the end of this file; the final check fails the whole run when any of these three
+   files is missing, even if the app itself was built.
 4. Run `precheck.py` before touching the server, and the delivery gate (`run_gates.py`, see fast-full-chain ⑧) at the
    end. Fix every 违例 the gate reports. Do not fill test data unless REQUEST.md asks for it (say so in the summary).
 5. Never touch an app you did not create in this run (except `$QQY_APP_ID` when changing). Never delete an app.
@@ -75,6 +80,8 @@ python3 "$D/build_dashboards.py" ... --app-id "$APP_ID" ...
 
 - One line per command you ran that changed the app, in the order that works on an empty system. Leave out read-only
   commands (lists, audits, probes) and commands that failed.
+- Write it as you go: after the first command that changes the app, put that command in `qqy/replay.sh`; add each later
+  one in order. Do not leave the recipe until the end.
 - Only relative paths inside `qqy/` and `$SKILLS/...`; the four `QQY_*` variables for the server; `APP_ID` read back
   from `app.json` after the app is created. No absolute paths, no ids copied from this server's output, no token.
 - If you changed something by a one-off script, save that script in `qqy/` and call it from `replay.sh` (it gets the
@@ -82,7 +89,8 @@ python3 "$D/build_dashboards.py" ... --app-id "$APP_ID" ...
 
 ## When you finish
 
-Write these files at the top of the working directory (next to `REQUEST.md`):
+These files must exist before you stop — when turns are running low, write them first, then continue if any are left.
+Write them at the top of the working directory (next to `REQUEST.md`):
 
 - `app.json`:
   ```json
