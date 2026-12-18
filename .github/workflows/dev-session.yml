@@ -178,6 +178,7 @@ jobs:
           GPT_AUTH_TOKEN: ${{ secrets.GPT_AUTH_TOKEN }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           CLAUDE_MODEL: ${{ steps.model.outputs.model }}
+          GPT_EFFORT: ${{ vars.GPT_EFFORT }}
           WORK_DIR: work
           ROUNDS_DIR: rounds
           LOG_DIR: ${{ runner.temp }}/session-logs

@@ -72,6 +72,7 @@ REVISE_MAX_TURNS = int(os.environ.get("REVISE_MAX_TURNS") or 150)
 TURN_LIMIT_NOTE = "这次修改步骤太多，AI 做到上限先停下了，可能没有全部改完：请先看看效果，没改完的部分再发一条修改。"
 # Claude Code compacts the conversation on its own once the context passes this (scripts/ai-env.sh does the same).
 AUTO_COMPACT_WINDOW = os.environ.get("AUTO_COMPACT_WINDOW") or "150000"
+GPT_EFFORT = os.environ.get("GPT_EFFORT") or "medium"
 ALLOWED_MODELS = {"claude-sonnet-5-5", "claude-opus-5-5", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.3-astra", "gpt-6.1-sol",
                   "deepseek-flash", "deepseek-v4-pro"}
 SEMVER = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
@@ -299,6 +300,10 @@ def child_env(extra=None, ai=False, model=None):
         for v in ("ANTHROPIC_DEFAULT_HAIKU_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL",
                   "ANTHROPIC_SMALL_FAST_MODEL", "CLAUDE_CODE_SUBAGENT_MODEL"):
             env[v] = model
+    if ai and str(model or "").startswith("gpt-"):
+        env["CLAUDE_CODE_EFFORT_LEVEL"] = GPT_EFFORT
+    else:
+        env.pop("CLAUDE_CODE_EFFORT_LEVEL", None)
     for v in ("ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY"):
         if not env.get(v):
             env.pop(v, None)  # empty secrets must be unset, not "": the CLI would use them as-is

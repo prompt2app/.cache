@@ -205,6 +205,7 @@ jobs:
           MODEL_INPUT: ${{ inputs.model }}
           NATIVE: ${{ steps.kind.outputs.native }}
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-sonnet-5-5' }}
+          GPT_EFFORT: ${{ vars.GPT_EFFORT }}
         run: |
           # Allow-list, as in build-app.yml.
           case "$MODEL_INPUT" in
