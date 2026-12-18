@@ -2552,25 +2552,25 @@ jobs:
           # Always ship an editable external runtime config file (static/config.js) so users can point H5 to their backend URL without rebuilding.
           if [ ! -f "$stage/static/config.js" ]; then
             cat > "$stage/static/config.js" <<'EOF'
-// 后端接口地址配置（修改后保存并刷新页面即可生效，无需重新打包）
-// 留空表示使用同域反代（如 Nginx 代理 /api）或演示模式
-window.__APP_CONFIG__ = {
-  apiBaseUrl: "",
-};
-EOF
+          // 后端接口地址配置（修改后保存并刷新页面即可生效，无需重新打包）
+          // 留空表示使用同域反代（如 Nginx 代理 /api）或演示模式
+          window.__APP_CONFIG__ = {
+            apiBaseUrl: "",
+          };
+          EOF
           fi
           if ! grep -q 'static/config.js' "$stage/index.html"; then
             python3 -I - "$stage/index.html" <<'PY'
-import sys
-p = sys.argv[1]
-s = open(p, encoding="utf-8").read()
-tag = '<script src="./static/config.js"></script>'
-if "</head>" in s:
-    s = s.replace("</head>", f"  {tag}\n</head>", 1)
-else:
-    s = tag + "\n" + s
-open(p, "w", encoding="utf-8").write(s)
-PY
+          import sys
+          p = sys.argv[1]
+          s = open(p, encoding="utf-8").read()
+          tag = '<script src="./static/config.js"></script>'
+          if "</head>" in s:
+              s = s.replace("</head>", f"  {tag}\n</head>", 1)
+          else:
+              s = tag + "\n" + s
+          open(p, "w", encoding="utf-8").write(s)
+          PY
           fi
           printf '%s\n' "把整个文件夹放到任意网站空间（Nginx、OSS、Pages 等）即可访问。" \
             "修改后端接口地址：直接编辑 ${SLUG}-h5/static/config.js 里的 apiBaseUrl，保存后刷新页面即生效，无需重新打包。" \
