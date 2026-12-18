@@ -356,6 +356,11 @@ Deliver the front end, the backend and the database together:
 - **Front end:** the uni-app project (Part B) for the website, laid out for PC first (sidebar or top menu, tables with
   search / paging, forms, dashboards) and still usable on a phone. It has a login page and shows what the signed-in
   user's role allows. All data goes through one API module (`uniapp/src/api/`) with a configurable server address.
+  **External runtime backend config for H5 (required):** put a plain, editable `uniapp/src/static/config.js`
+  (`window.__APP_CONFIG__ = { apiBaseUrl: "" };`), load it in `uniapp/index.html` via `<script src="./static/config.js"></script>`
+  before the app bundle, and in `uniapp/src/api/` read `(typeof window !== "undefined" && window.__APP_CONFIG__?.apiBaseUrl || "").trim()`
+  (guarded with `// #ifdef H5`) with highest priority over `import.meta.env.VITE_API_BASE_URL` so deployed H5 users can
+  change the backend API URL directly in `static/config.js` without rebuilding.
   The website preview has no server: with no address configured the app runs in **演示模式** on built-in sample data
   kept on the device (a small banner says so), so every page can still be tried. Make that sample data rich enough
   for the dashboard to look alive: realistic names, dozens of records per main table spread over the last 2–4
@@ -572,6 +577,10 @@ are not installed yet). Keep the template's tooling; if `uniapp/package.json` is
 - App icon / branding: `uniapp/src/static/logo.png`, 512×512 optimized PNG (no text, no third-party logos;
   generate it with `$GEN_IMAGE` and resize; draw it with Pillow if that fails) and
   use it as the H5 favicon (`index.html`) and in the app header if it fits.
+- **External H5 backend config (`uniapp/src/static/config.js`):** whenever the app talks to a backend API,
+  ship `uniapp/src/static/config.js` (`window.__APP_CONFIG__ = { apiBaseUrl: "" };`), load it in `uniapp/index.html`
+  with `<script src="./static/config.js"></script>` before the bundled script, and read `window.__APP_CONFIG__?.apiBaseUrl`
+  inside `// #ifdef H5` in the API module so users can edit `static/config.js` directly after H5 build without recompiling.
 
 ### B2. Platform rules (conditional compilation)
 - Platform differences go through uni-app conditional compilation, never runtime sniffing of `window`:

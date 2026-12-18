@@ -324,14 +324,14 @@ jobs:
           npm install -g @anthropic-ai/claude-code >/dev/null
           scripts/install-skills.sh  # frontend-design etc. as user skills (~/.claude/skills)
           cd work
-          task="Read CLAUDE.md and REQUEST.md, then build the app exactly as CLAUDE.md requires. Keep going until every build and test command passes."
+          task="Read CLAUDE.md and REQUEST.md, then build the app exactly as CLAUDE.md requires. Keep going until every build and test command passes. Always write every user-facing message (progress updates, task list, and closing summary) strictly in the language of REQUEST.md (Chinese request -> Simplified Chinese throughout)."
           if [ "$MODE" = "revise" ]; then
-            task="Read CLAUDE.md (especially the section 'Revising an existing app') and REQUEST.md. The current directory is an existing, working app: apply the change request with minimal, focused edits, keep every existing feature working, set the version REQUEST.md gives (leave every version number as it is when it says the version stays), and update CHANGELOG.md and README.md. Do not build, test, install dependencies, take screenshots or run the app: the factory compiles everything later when the user packages it (CLAUDE.md, 'Revising an existing app'). In your closing summary describe only what you changed; do not say that nothing was compiled or tested."
+            task="Read CLAUDE.md (especially the section 'Revising an existing app') and REQUEST.md. The current directory is an existing, working app: apply the change request with minimal, focused edits, keep every existing feature working, set the version REQUEST.md gives (leave every version number as it is when it says the version stays), and update CHANGELOG.md and README.md. Do not build, test, install dependencies, take screenshots or run the app: the factory compiles everything later when the user packages it (CLAUDE.md, 'Revising an existing app'). In your closing summary describe only what you changed; do not say that nothing was compiled or tested. Always write every user-facing message (progress updates, task list, and closing summary) strictly in the language of the user's request in REQUEST.md — if the request is in Chinese, write ONLY in Simplified Chinese, even when compiler logs or code are in English."
           fi
           # 打包自动修复 (the Worker's src/packfix.js marks the request #p2a-packfix): only the compile errors, nothing else
           # (scripts/packfix-guard.py throws the change away when other files change).
           if [ "$MODE" = "revise" ] && sed -n '/^## Change request/,/^## Earlier request/p' REQUEST.md | grep -q '^#p2a-packfix'; then
-            task="Read CLAUDE.md (especially 'Revising an existing app') and REQUEST.md. This is a pack fix sent by the platform, not a change the user asked for: building the app's installer failed with the compiler errors given in REQUEST.md. Fix ONLY those errors, with the smallest possible edits: change only the files and lines the errors point at, plus build configuration (Cargo.toml, Gradle files, package.json, tauri.conf.json) when the error is about configuration. Do not change any feature, screen, text, flow, data or behaviour; do not refactor, rename, tidy up or improve anything else, even if you notice other problems. You may run the compiler to confirm the fix (cargo check in src-tauri, pnpm build). Set the version REQUEST.md gives and add one line to CHANGELOG.md saying the build errors were fixed; leave README.md alone. Any change to a file the errors do not name makes the platform throw the whole fix away. In your closing summary say in one short Chinese sentence which compile error you fixed."
+            task="Read CLAUDE.md (especially 'Revising an existing app') and REQUEST.md. This is a pack fix sent by the platform, not a change the user asked for: building the app's installer failed with the compiler errors given in REQUEST.md. Fix ONLY those errors, with the smallest possible edits: change only the files and lines the errors point at, plus build configuration (Cargo.toml, Gradle files, package.json, tauri.conf.json) when the error is about configuration. Do not change any feature, screen, text, flow, data or behaviour; do not refactor, rename, tidy up or improve anything else, even if you notice other problems. You may run the compiler to confirm the fix (cargo check in src-tauri, pnpm build). Set the version REQUEST.md gives and add one line to CHANGELOG.md saying the build errors were fixed; leave README.md alone. Any change to a file the errors do not name makes the platform throw the whole fix away. Always write every user-facing message (progress updates, task list, and closing summary) ONLY in Simplified Chinese (never switch to English because of English compiler logs); in your closing summary say in one short Chinese sentence which compile error you fixed."
           fi
           # 一键复刻: the clone rules sit outside the workspace ($CLONE_PACK), the evidence in $CLONE_DIR.
           if [ "$CLONE" = "true" ]; then
@@ -2547,9 +2547,33 @@ jobs:
           test -f dist/build/h5/index.html
           # Static site folder + a short how-to, zipped as <slug>-h5.zip.
           stage="$RUNNER_TEMP/h5/${SLUG}-h5"
-          mkdir -p "$stage" "$GITHUB_WORKSPACE/out-h5"
+          mkdir -p "$stage/static" "$GITHUB_WORKSPACE/out-h5"
           cp -R dist/build/h5/. "$stage/"
+          # Always ship an editable external runtime config file (static/config.js) so users can point H5 to their backend URL without rebuilding.
+          if [ ! -f "$stage/static/config.js" ]; then
+            cat > "$stage/static/config.js" <<'EOF'
+// 后端接口地址配置（修改后保存并刷新页面即可生效，无需重新打包）
+// 留空表示使用同域反代（如 Nginx 代理 /api）或演示模式
+window.__APP_CONFIG__ = {
+  apiBaseUrl: "",
+};
+EOF
+          fi
+          if ! grep -q 'static/config.js' "$stage/index.html"; then
+            python3 -I - "$stage/index.html" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+tag = '<script src="./static/config.js"></script>'
+if "</head>" in s:
+    s = s.replace("</head>", f"  {tag}\n</head>", 1)
+else:
+    s = tag + "\n" + s
+open(p, "w", encoding="utf-8").write(s)
+PY
+          fi
           printf '%s\n' "把整个文件夹放到任意网站空间（Nginx、OSS、Pages 等）即可访问。" \
+            "修改后端接口地址：直接编辑 ${SLUG}-h5/static/config.js 里的 apiBaseUrl，保存后刷新页面即生效，无需重新打包。" \
             "本机试用：在这个文件夹里运行  npx serve  再打开提示的网址（不能直接双击 index.html）。" > "$RUNNER_TEMP/h5/README.txt"
           (cd "$RUNNER_TEMP/h5" && zip -qr -X "$GITHUB_WORKSPACE/out-h5/${SLUG}-h5.zip" . -x '*/.DS_Store')
       - name: Build WeChat mini-program

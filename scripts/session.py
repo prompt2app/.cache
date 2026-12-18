@@ -100,7 +100,20 @@ TASK = ("Read CLAUDE.md (especially the section 'Revising an existing app') and 
         "stays), and update CHANGELOG.md and README.md. This runs in a live dev environment: "
         "right after you finish, the environment builds the website (and the desktop front end) itself and asks you to "
         "fix it if the build fails, so do not build or test yourself. In your closing summary describe only what you "
-        "changed; do not say that nothing was compiled or tested.")
+        "changed; do not say that nothing was compiled or tested. Always write every user-facing message (progress "
+        "updates, task list, and closing summary) strictly in the language of the user's request in REQUEST.md — if "
+        "the request is in Chinese, write ONLY in Simplified Chinese, even when compiler logs or code are in English.")
+
+PACKFIX_TASK = ("Read CLAUDE.md (especially 'Revising an existing app') and REQUEST.md. This is a pack fix sent by the "
+                "platform, not a change the user asked for: building the app's installer failed with the compiler "
+                "errors given in REQUEST.md. Fix ONLY those errors, with the smallest possible edits: change only the "
+                "files and lines the errors point at, plus build configuration (Cargo.toml, Gradle files, package.json, "
+                "tauri.conf.json) when the error is about configuration. Do not change any feature, screen, text, flow, "
+                "data or behaviour; do not refactor, rename, tidy up or improve anything else. Set the version "
+                "REQUEST.md gives and add one line to CHANGELOG.md saying the build errors were fixed; leave README.md "
+                "alone. Always write every user-facing message (progress updates, task list, and closing summary) "
+                "strictly in the language of the user's request in REQUEST.md — if the request is in Chinese, write "
+                "ONLY in Simplified Chinese, never switch to English because of English compiler logs.")
 
 
 def log(msg):
@@ -1142,7 +1155,9 @@ class Session:
 
         self.jeecg_ref()
         self.new_request = True  # claude_once names the new request when it continues a conversation
-        self.claude(with_project_map(TASK, self.work), raw_log, CLAUDE_TIMEOUT, watch_activity=True)
+        req_text = self.read_request()
+        is_packfix = "\n#p2a-packfix" in req_text or req_text.startswith("#p2a-packfix")
+        self.claude(with_project_map(PACKFIX_TASK if is_packfix else TASK, self.work), raw_log, CLAUDE_TIMEOUT, watch_activity=True)
         self.new_request = False
         # The agent log is not printed (2026-12-06): this repository is public and it holds the user's request and code.
         self.report_usage(jid, raw_log)

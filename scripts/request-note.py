@@ -32,7 +32,10 @@ def note(text):
     return (
         "IMPORTANT: this is a NEW change request. It is different from the requests earlier in this conversation, "
         "and REQUEST.md has been rewritten for it. Do the work now: read the files it concerns and edit them. Do not "
-        "repeat or reuse your earlier summary; a reply that changes no files does not count. The new change request:\n\n"
+        "repeat or reuse your earlier summary; a reply that changes no files does not count. Write all user-facing "
+        "progress updates, task items and your closing summary strictly in the language of this change request "
+        "(Chinese request -> Simplified Chinese throughout; never switch to English because of English logs or code). "
+        "The new change request:\n\n"
         "<new_change_request>\n" + body + "\n</new_change_request>\n\n"
     )
 
