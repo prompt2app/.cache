@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""打包设置: applies what the user set in the 打包 dialog to a Tauri source zip, without AI.
+"""打包设置: applies what the user set in the 打包 dialog to a Tauri or native Android source zip, without AI.
 
 Usage:  apply-pack-config.py <source.zip> <slug> <config.json> [<icon image>]
 
 config.json: {"name": "...", "icon": true}   (each key optional)
   name  the app's display name: tauri.conf.json productName (installer, window list, Android launcher label) and
         app.json name (what the site shows).
-  icon  the picture becomes app-icon.png and every icon is generated from it (`tauri icon`). An opaque picture is
-        an edge-to-edge icon: the Android adaptive foreground is made full bleed here as well (tauri icon would
+  icon  the picture becomes app-icon.png and every icon is generated from it (`tauri icon` for Tauri, or Pillow
+        legacy + adaptive launcher resources for a native Android Gradle project). An opaque picture is an
+        edge-to-edge icon: the Android adaptive foreground is made full bleed here as well (tauri icon would
         shrink it into the middle and leave a ring of plain background colour on the launcher), and the
         adaptive background colour is taken from the picture's border. A picture with transparency keeps the
         tauri icon layout on a white background.
@@ -27,16 +28,28 @@ import zipfile
 from PIL import Image, ImageDraw, ImageFilter, ImageOps, ImageStat
 
 ICON = 1024
+# Android legacy launcher icon sizes (48 dp at mdpi .. xxxhdpi).
+LEGACY = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
 # Android adaptive icon foreground sizes (108 dp at mdpi .. xxxhdpi).
 FOREGROUND = {"mdpi": 108, "hdpi": 162, "xhdpi": 216, "xxhdpi": 324, "xxxhdpi": 432}
+ANDROID_SKIP_DIRS = {"build", ".gradle", ".cxx", "node_modules", "target", ".git"}
+
+
+class BadImageError(Exception):
+    pass
 
 
 def square_icon(path):
     """The picture centre-cropped to a square, ICON px. Returns (image, opaque)."""
-    im = ImageOps.exif_transpose(Image.open(path))
-    im = im.convert("RGBA")
+    try:
+        im = ImageOps.exif_transpose(Image.open(path))
+        im = im.convert("RGBA")
+    except Exception as e:
+        raise BadImageError(str(e)) from e
     w, h = im.size
     side = min(w, h)
+    if side < 1:
+        raise BadImageError("empty image")
     im = im.crop(((w - side) // 2, (h - side) // 2, (w - side) // 2 + side, (h - side) // 2 + side))
     im = im.resize((ICON, ICON), Image.LANCZOS)
     opaque = im.getchannel("A").getextrema()[0] >= 250
@@ -70,6 +83,26 @@ def full_bleed_foreground(icon, size):
     return canvas
 
 
+def transparent_foreground(icon, size):
+    """Adaptive foreground for an icon with transparency: centered inside the 66 % safe zone."""
+    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    inner = round(size * 66 / 108)
+    fg = icon.convert("RGBA").resize((inner, inner), Image.LANCZOS)
+    off = (size - inner) // 2
+    canvas.paste(fg, (off, off), fg)
+    return canvas
+
+
+def circle_icon(icon, size):
+    """Circular-masked legacy round launcher icon."""
+    im = icon.convert("RGBA").resize((size, size), Image.LANCZOS)
+    mask = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(mask).ellipse([0, 0, size - 1, size - 1], fill=255)
+    out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    out.paste(im, (0, 0), mask)
+    return out
+
+
 def tauri_cli_spec(root):
     """npx package spec matching the project's @tauri-apps/cli major (2 when unknown)."""
     try:
@@ -83,30 +116,169 @@ def tauri_cli_spec(root):
     return "@tauri-apps/cli@2"
 
 
-def apply_icon(root, picture):
-    if not os.path.isfile(os.path.join(root, "src-tauri", "tauri.conf.json")):
-        print("icon: not a Tauri project (no src-tauri/tauri.conf.json), skipped")
+def is_native_android(root):
+    return (
+        os.path.isfile(os.path.join(root, "gradlew"))
+        and (
+            os.path.isfile(os.path.join(root, "settings.gradle"))
+            or os.path.isfile(os.path.join(root, "settings.gradle.kts"))
+        )
+    )
+
+
+def find_native_android_manifest(root):
+    """Locate the application module's src/main/AndroidManifest.xml."""
+    candidates = []
+    for dirpath, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if d not in ANDROID_SKIP_DIRS)
+        if "AndroidManifest.xml" not in files:
+            continue
+        full = os.path.join(dirpath, "AndroidManifest.xml")
+        rel = os.path.relpath(full, root).replace(os.sep, "/")
+        if not (rel == "AndroidManifest.xml" or rel.endswith("/src/main/AndroidManifest.xml") or rel == "src/main/AndroidManifest.xml"):
+            continue
+        try:
+            text = open(full, encoding="utf-8", errors="replace").read()
+        except OSError:
+            continue
+        has_launcher = "android.intent.category.LAUNCHER" in text
+        is_app_mod = rel == "app/src/main/AndroidManifest.xml"
+        candidates.append((0 if has_launcher else 1, 0 if is_app_mod else 1, len(rel), full))
+    if not candidates:
+        return None
+    candidates.sort()
+    return candidates[0][3]
+
+
+def parse_manifest_icons(manifest_path):
+    """Extract (res_type, res_name) for android:icon and android:roundIcon from <application>."""
+    text = open(manifest_path, encoding="utf-8", errors="replace").read()
+    m_app = re.search(r"<application\b[^>]*>", text, re.S)
+    tag = m_app.group(0) if m_app else text
+    m_icon = re.search(r'\bandroid:icon\s*=\s*["\']@(mipmap|drawable)/([A-Za-z0-9_]+)["\']', tag)
+    m_round = re.search(r'\bandroid:roundIcon\s*=\s*["\']@(mipmap|drawable)/([A-Za-z0-9_]+)["\']', tag)
+    icon_ref = (m_icon.group(1), m_icon.group(2)) if m_icon else ("mipmap", "ic_launcher")
+    round_ref = (m_round.group(1), m_round.group(2)) if m_round else None
+    return icon_ref, round_ref
+
+
+def same_res_name(filename, res_name):
+    base, ext = os.path.splitext(filename)
+    if base == res_name and ext:
+        return True
+    return filename == f"{res_name}.9.png"
+
+
+def has_resource(res_dir, res_type, res_name):
+    if not os.path.isdir(res_dir):
         return False
+    for entry in os.listdir(res_dir):
+        if entry != res_type and not entry.startswith(f"{res_type}-"):
+            continue
+        sub = os.path.join(res_dir, entry)
+        if not os.path.isdir(sub):
+            continue
+        for fn in os.listdir(sub):
+            if same_res_name(fn, res_name):
+                return True
+    return False
+
+
+def replace_resource_icon(res_dir, res_type, res_name, icon, is_round=False):
+    """Replace all configuration variants of <res_type>/<res_name> with legacy PNGs + v26 adaptive icon XML."""
+    if os.path.isdir(res_dir):
+        for entry in os.listdir(res_dir):
+            if entry != res_type and not entry.startswith(f"{res_type}-"):
+                continue
+            sub = os.path.join(res_dir, entry)
+            if not os.path.isdir(sub):
+                continue
+            for fn in os.listdir(sub):
+                if same_res_name(fn, res_name):
+                    os.remove(os.path.join(sub, fn))
+    for density, size in LEGACY.items():
+        d = os.path.join(res_dir, f"{res_type}-{density}")
+        os.makedirs(d, exist_ok=True)
+        img = circle_icon(icon, size) if is_round else icon.resize((size, size), Image.LANCZOS)
+        img.save(os.path.join(d, f"{res_name}.png"), optimize=True)
+    anydpi = os.path.join(res_dir, f"{res_type}-anydpi-v26")
+    os.makedirs(anydpi, exist_ok=True)
+    with open(os.path.join(anydpi, f"{res_name}.xml"), "w", encoding="utf-8") as f:
+        f.write(
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+            '  <background android:drawable="@color/p2a_ic_launcher_bg" />\n'
+            '  <foreground android:drawable="@mipmap/p2a_ic_launcher_fg" />\n'
+            '</adaptive-icon>\n'
+        )
+
+
+def apply_icon_native_android(root, picture):
+    manifest = find_native_android_manifest(root)
+    if not manifest:
+        print("::error::unsupported-project: native Android project has no AndroidManifest.xml")
+        return False
+    res_dir = os.path.join(os.path.dirname(manifest), "res")
+    os.makedirs(res_dir, exist_ok=True)
     icon, opaque = square_icon(picture)
     icon.save(os.path.join(root, "app-icon.png"), optimize=True)
-    subprocess.run(["npx", "--yes", tauri_cli_spec(root), "icon", "app-icon.png"], cwd=root, check=True,
-                   stdout=subprocess.DEVNULL)
-    android = os.path.join(root, "src-tauri", "icons", "android")
-    if os.path.isdir(android):
-        colour = "#FFFFFF"
-        if opaque:
-            colour = border_colour(icon)
-            for density, size in FOREGROUND.items():
-                d = os.path.join(android, f"mipmap-{density}")
-                if os.path.isdir(d):
-                    full_bleed_foreground(icon, size).save(os.path.join(d, "ic_launcher_foreground.png"), optimize=True)
-        values = os.path.join(android, "values")
-        os.makedirs(values, exist_ok=True)
-        with open(os.path.join(values, "ic_launcher_background.xml"), "w", encoding="utf-8") as f:
-            f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
-                    f'  <color name="ic_launcher_background">{colour}</color>\n</resources>\n')
-    print(f"icon: app-icon.png and all icons regenerated ({'edge to edge' if opaque else 'transparent, white background'})")
+
+    icon_ref, round_ref = parse_manifest_icons(manifest)
+    if round_ref is None and icon_ref == ("mipmap", "ic_launcher") and has_resource(res_dir, "mipmap", "ic_launcher_round"):
+        round_ref = ("mipmap", "ic_launcher_round")
+
+    colour = border_colour(icon) if opaque else "#FFFFFF"
+    for density, size in FOREGROUND.items():
+        d = os.path.join(res_dir, f"mipmap-{density}")
+        os.makedirs(d, exist_ok=True)
+        fg = full_bleed_foreground(icon, size) if opaque else transparent_foreground(icon, size)
+        fg.save(os.path.join(d, "p2a_ic_launcher_fg.png"), optimize=True)
+    values = os.path.join(res_dir, "values")
+    os.makedirs(values, exist_ok=True)
+    with open(os.path.join(values, "p2a_ic_launcher_bg.xml"), "w", encoding="utf-8") as f:
+        f.write(
+            '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+            f'  <color name="p2a_ic_launcher_bg">{colour}</color>\n</resources>\n'
+        )
+
+    replace_resource_icon(res_dir, icon_ref[0], icon_ref[1], icon, is_round=False)
+    if round_ref and round_ref != icon_ref:
+        replace_resource_icon(res_dir, round_ref[0], round_ref[1], icon, is_round=True)
+
+    rel_res = os.path.relpath(res_dir, root).replace(os.sep, "/")
+    print(
+        f"icon: native Android launcher icon updated ({rel_res}: {icon_ref[0]}/{icon_ref[1]}, "
+        f"{'edge to edge' if opaque else 'transparent, white background'})"
+    )
     return True
+
+
+def apply_icon(root, picture):
+    if os.path.isfile(os.path.join(root, "src-tauri", "tauri.conf.json")):
+        icon, opaque = square_icon(picture)
+        icon.save(os.path.join(root, "app-icon.png"), optimize=True)
+        subprocess.run(["npx", "--yes", tauri_cli_spec(root), "icon", "app-icon.png"], cwd=root, check=True,
+                       stdout=subprocess.DEVNULL)
+        android = os.path.join(root, "src-tauri", "icons", "android")
+        if os.path.isdir(android):
+            colour = "#FFFFFF"
+            if opaque:
+                colour = border_colour(icon)
+                for density, size in FOREGROUND.items():
+                    d = os.path.join(android, f"mipmap-{density}")
+                    if os.path.isdir(d):
+                        full_bleed_foreground(icon, size).save(os.path.join(d, "ic_launcher_foreground.png"), optimize=True)
+            values = os.path.join(android, "values")
+            os.makedirs(values, exist_ok=True)
+            with open(os.path.join(values, "ic_launcher_background.xml"), "w", encoding="utf-8") as f:
+                f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+                        f'  <color name="ic_launcher_background">{colour}</color>\n</resources>\n')
+        print(f"icon: app-icon.png and all icons regenerated ({'edge to edge' if opaque else 'transparent, white background'})")
+        return True
+    if is_native_android(root):
+        return apply_icon_native_android(root, picture)
+    print("::error::unsupported-project: neither a Tauri project nor a native Android project")
+    return False
 
 
 def set_json_key(path, key, value):
@@ -157,18 +329,32 @@ def main():
         return 0
     work = tempfile.mkdtemp()
     try:
+        modes = {}
         with zipfile.ZipFile(zip_path) as z:
-            for n in z.namelist():
+            for info in z.infolist():
+                n = info.filename
                 if n.startswith("/") or ".." in n.split("/"):
                     print("::error::unsafe path in source.zip")
                     return 1
+                mode = (info.external_attr >> 16) & 0o777
+                if mode and not info.is_dir():
+                    modes[n] = mode
             z.extractall(work)
+        for n, mode in modes.items():
+            full = os.path.join(work, n)
+            if os.path.isfile(full) and not os.path.islink(full):
+                os.chmod(full, mode | 0o600)
         root = os.path.join(work, slug)
         changed = []
         if name and apply_name(root, name):
             changed.append("name")
-        if want_icon and apply_icon(root, picture):
-            changed.append("icon")
+        if want_icon:
+            try:
+                if apply_icon(root, picture):
+                    changed.append("icon")
+            except BadImageError as e:
+                print(f"::error::bad-image: {e}")
+                return 1
         if (name and "name" not in changed) or (want_icon and "icon" not in changed):
             print("::error::could not apply every setting")
             return 1

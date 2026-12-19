@@ -2088,14 +2088,28 @@ jobs:
             pic=$(ls "$RUNNER_TEMP"/pack-icon/ref-1.* 2>/dev/null | head -1)
           fi
           timeout 120 python3 -m pip install --quiet --break-system-packages pillow
-          out=$(python3 scripts/apply-pack-config.py source.zip "$SLUG" "$RUNNER_TEMP/pack-config.json" $pic)
+          rc=0
+          out=$(python3 scripts/apply-pack-config.py source.zip "$SLUG" "$RUNNER_TEMP/pack-config.json" ${pic:+"$pic"} 2>&1) || rc=$?
           printf '%s\n' "$out"
+          if [ "$rc" -ne 0 ]; then
+            reason="新的应用图标没能换上，这次没有打包。请稍后重试，或换一张 PNG / JPG 图片。"
+            case "$out" in
+              *"bad-image:"*) reason="新的应用图标没能换上（图片打不开或格式不对），这次没有打包。请换一张 PNG 或 JPG 图片再试。" ;;
+              *"unsupported-project:"*) reason="这个项目的工程结构暂不支持在打包时直接换图标，这次没有打包。请去掉新图标后再打包，或通过「修改」让 AI 换图标。" ;;
+            esac
+            echo "reason=$reason" >> "$GITHUB_OUTPUT"
+            exit "$rc"
+          fi
           case "$out" in *"applied: "*) echo "changed=true" >> "$GITHUB_OUTPUT" ;; esac
       - uses: actions/upload-artifact@v4
         with: { name: source, path: source.zip, if-no-files-found: error, retention-days: 1 }
       - name: Report failure
         if: failure() && steps.cfg.outcome == 'failure'
-        run: scripts/callback.sh '{"status":"failed","message":"新的应用图标没能换上（图片打不开或格式不对），这次没有打包。请换一张 PNG 或 JPG 图片再试。"}'
+        env:
+          REASON: ${{ steps.cfg.outputs.reason || '新的应用图标没能换上，这次没有打包。请换一张 PNG 或 JPG 图片再试。' }}
+        run: |
+          body=$(python3 -c 'import json,os;print(json.dumps({"status":"failed","message":os.environ["REASON"]},ensure_ascii=False))')
+          scripts/callback.sh "$body"
       - name: Report failure
         if: failure() && steps.cfg.outcome != 'failure'
         run: scripts/callback.sh '{"status":"failed","message":"没有找到这个应用的源码，无法重新编译。"}'
