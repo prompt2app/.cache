@@ -37,7 +37,7 @@
 #             ANDROID_KEYSTORE_B64 + ANDROID_KEYSTORE_PASSWORD (optional; without them each build gets a
 #             throwaway key, so later versions of an app cannot upgrade earlier installs)
 # Model:      per job: input `model` (allow-list below). Otherwise repo variable CLAUDE_MODEL,
-#             otherwise claude-sonnet-5-5. Only the ids in the allow-list are accepted. gpt-* / deepseek-* models
+#             otherwise claude-sonnet-5-5. Only the ids in the allow-list are accepted. gpt-* / deepseek-* / gemini-* models
 #             run the same Claude Code agent against GPT_BASE_URL / GPT_AUTH_TOKEN (scripts/ai-env.sh); the Worker's
 #             FACTORY_ENGINE and FACTORY model vars decide which one a job gets.
 # Variables:  CLAUDE_MODEL (optional default override)
@@ -52,7 +52,7 @@ on:
       platforms:   { description: "comma list of: windows,macos,android,h5,weixin", required: true, type: string, default: "windows,macos,android" }
       image_count: { description: "number of private uploads (reference images + requirement documents) to fetch from the Worker (0-5; 0-12 for app_kind video)", required: false, type: string, default: "0" }
       callback_url: { description: "Worker callback URL for this job", required: true, type: string }
-      model:       { description: "optional: claude-sonnet-5-5 (default), claude-opus-5-5, gpt-6.2-sol, gpt-6.2-astra, gpt-6.3-astra, deepseek-flash or deepseek-v4-pro", required: false, type: string, default: "" }
+      model:       { description: "optional: claude-sonnet-5-5 (default), claude-opus-5-5, gpt-6.2-sol, gpt-6.2-astra, gpt-6.3-astra, deepseek-flash, deepseek-v4-pro, gemini-helium or gemini-4-neon", required: false, type: string, default: "" }
       mode:        { description: "empty = generate with AI; rebuild = recompile the source already in release job-<id>; revise = change the app of parent_id", required: false, type: string, default: "" }
       parent_id:   { description: "revise: job id (uuid) whose release holds the source to start from", required: false, type: string, default: "" }
       version:     { description: "revise: version to give the app (e.g. 1.1.0)", required: false, type: string, default: "" }
@@ -291,7 +291,7 @@ jobs:
           # Allow-list: anything else is ignored so a bad input cannot pick an arbitrary model.
           # "model" may be a comma list (src/engine.js in the Worker): the first is used, the rest are tried in turn
           # when the AI service fails (scripts/claude-run.sh).
-          allowed() { case "$1" in claude-sonnet-5-5|claude-opus-5-5|gpt-6.2-sol|gpt-6.2-astra|gpt-6.3-astra|gpt-6.1-sol|deepseek-flash|deepseek-v4-pro) return 0 ;; *) return 1 ;; esac; }
+          allowed() { case "$1" in claude-sonnet-5-5|claude-opus-5-5|gpt-6.2-sol|gpt-6.2-astra|gpt-6.3-astra|gpt-6.1-sol|deepseek-flash|deepseek-v4-pro|gemini-helium|gemini-4-neon) return 0 ;; *) return 1 ;; esac; }
           IFS=',' read -r -a list <<< "$MODEL_INPUT"
           m="${list[0]:-}"; fb=""
           if [ -z "$m" ]; then m="$DEFAULT_MODEL"
@@ -651,7 +651,7 @@ jobs:
         run: |
           # "model" may be a comma list (src/engine.js in the Worker): the first is used, the rest are tried in turn
           # when the AI service fails (scripts/claude-run.sh).
-          allowed() { case "$1" in claude-sonnet-5-5|claude-opus-5-5|gpt-6.2-sol|gpt-6.2-astra|gpt-6.3-astra|gpt-6.1-sol|deepseek-flash|deepseek-v4-pro) return 0 ;; *) return 1 ;; esac; }
+          allowed() { case "$1" in claude-sonnet-5-5|claude-opus-5-5|gpt-6.2-sol|gpt-6.2-astra|gpt-6.3-astra|gpt-6.1-sol|deepseek-flash|deepseek-v4-pro|gemini-helium|gemini-4-neon) return 0 ;; *) return 1 ;; esac; }
           IFS=',' read -r -a list <<< "$MODEL_INPUT"
           m="${list[0]:-}"; fb=""
           if [ -z "$m" ]; then m="$DEFAULT_MODEL"
@@ -687,7 +687,7 @@ jobs:
             task="Read CLAUDE.md and REQUEST.md. The 敲敲云 app \$QQY_APP_ID already exists and qqy/ holds its specs: apply the change request to that app with the 敲敲云 skills, keep everything else, and keep the top-level app.json, README.md, CHANGELOG.md and qqy/replay.sh updated as you go (do not leave them to the end). Keep going until the delivery gate passes."
           fi
           # DeepSeek / GPT take many more steps than Claude for the same build: give them more turns.
-          turns=400; case "${CLAUDE_MODEL:-} ${FALLBACK_MODELS:-}" in *deepseek-*|*gpt-*) turns=800 ;; esac
+          turns=400; case "${CLAUDE_MODEL:-} ${FALLBACK_MODELS:-}" in *deepseek-*|*gpt-*|*gemini-*) turns=800 ;; esac
           rm -f ../agent.stop; touch ../agent.raw.log
           python3 ../scripts/activity.py watch ../agent.raw.log ../agent.stop "$PWD" & watcher=$!
           ../scripts/claude-run.sh ../agent.raw.log 0 -p "$task" \
@@ -736,7 +736,7 @@ jobs:
           # No scripts/ai-env.sh here: scripts/claude-run.sh points each attempt at its own model's service.
           export JEECG_LOWCODE_WORKDIR="$PWD/work/qqy" SKILLS="$HOME/.claude/skills" PYTHONPATH="$PWD/scripts/pyua"
           { echo "The final check failed. FIRST write/fix the delivery files it lists — top-level app.json (with the real qqy_app_id), README.md and qqy/replay.sh — before any more building; do not spend turns on worksheets, flows or scripts while those files are missing. Then fix the remaining problems (see CLAUDE.md), without changing the requirements:"; echo; cat "$RUNNER_TEMP/verify1.log"; } > "$RUNNER_TEMP/fix.txt"
-          turns=120; case "${CLAUDE_MODEL:-} ${FALLBACK_MODELS:-}" in *deepseek-*|*gpt-*) turns=200 ;; esac
+          turns=120; case "${CLAUDE_MODEL:-} ${FALLBACK_MODELS:-}" in *deepseek-*|*gpt-*|*gemini-*) turns=200 ;; esac
           cd work
           rm -f ../agent.stop
           python3 ../scripts/activity.py watch ../agent.raw.log ../agent.stop "$PWD" & watcher=$!
@@ -965,7 +965,7 @@ jobs:
         run: |
           # "model" may be a comma list (src/engine.js in the Worker): the first is used, the rest are tried in turn
           # when the AI service fails (scripts/claude-run.sh).
-          allowed() { case "$1" in claude-sonnet-5-5|claude-opus-5-5|gpt-6.2-sol|gpt-6.2-astra|gpt-6.3-astra|gpt-6.1-sol|deepseek-flash|deepseek-v4-pro) return 0 ;; *) return 1 ;; esac; }
+          allowed() { case "$1" in claude-sonnet-5-5|claude-opus-5-5|gpt-6.2-sol|gpt-6.2-astra|gpt-6.3-astra|gpt-6.1-sol|deepseek-flash|deepseek-v4-pro|gemini-helium|gemini-4-neon) return 0 ;; *) return 1 ;; esac; }
           IFS=',' read -r -a list <<< "$MODEL_INPUT"
           m="${list[0]:-}"; fb=""
           if [ -z "$m" ]; then m="$DEFAULT_MODEL"
@@ -1251,7 +1251,7 @@ jobs:
         run: |
           # "model" may be a comma list (src/engine.js in the Worker): the first is used, the rest are tried in turn
           # when the AI service fails (scripts/claude-run.sh).
-          allowed() { case "$1" in claude-sonnet-5-5|claude-opus-5-5|gpt-6.2-sol|gpt-6.2-astra|gpt-6.3-astra|gpt-6.1-sol|deepseek-flash|deepseek-v4-pro) return 0 ;; *) return 1 ;; esac; }
+          allowed() { case "$1" in claude-sonnet-5-5|claude-opus-5-5|gpt-6.2-sol|gpt-6.2-astra|gpt-6.3-astra|gpt-6.1-sol|deepseek-flash|deepseek-v4-pro|gemini-helium|gemini-4-neon) return 0 ;; *) return 1 ;; esac; }
           IFS=',' read -r -a list <<< "$MODEL_INPUT"
           m="${list[0]:-}"; fb=""
           if [ -z "$m" ]; then m="$DEFAULT_MODEL"
@@ -1568,7 +1568,7 @@ jobs:
         run: |
           # "model" may be a comma list (src/engine.js in the Worker): the first is used, the rest are tried in turn
           # when the AI service fails (scripts/claude-run.sh).
-          allowed() { case "$1" in claude-sonnet-5-5|claude-opus-5-5|gpt-6.2-sol|gpt-6.2-astra|gpt-6.3-astra|gpt-6.1-sol|deepseek-flash|deepseek-v4-pro) return 0 ;; *) return 1 ;; esac; }
+          allowed() { case "$1" in claude-sonnet-5-5|claude-opus-5-5|gpt-6.2-sol|gpt-6.2-astra|gpt-6.3-astra|gpt-6.1-sol|deepseek-flash|deepseek-v4-pro|gemini-helium|gemini-4-neon) return 0 ;; *) return 1 ;; esac; }
           IFS=',' read -r -a list <<< "$MODEL_INPUT"
           m="${list[0]:-}"; fb=""
           if [ -z "$m" ]; then m="$DEFAULT_MODEL"

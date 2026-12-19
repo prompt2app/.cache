@@ -27,7 +27,7 @@ on:
       site_asset:   { description: "release asset to show: <slug>-<v>-h5.zip or <slug>-<v>-web-preview.zip (empty = build from source)", required: false, type: string, default: "" }
       source_asset: { description: "release asset: <slug>-<v>-source.zip", required: true, type: string }
       viewport:     { description: "phone (390x844) or desktop (1280x800)", required: false, type: string, default: "phone" }
-      model:        { description: "optional model (claude-*, gpt-* or deepseek-*, see scripts/ai-env.sh); empty = repo variable CLAUDE_MODEL", required: false, type: string, default: "" }
+      model:        { description: "optional model (claude-*, gpt-*, deepseek-* or gemini-*, see scripts/ai-env.sh); empty = repo variable CLAUDE_MODEL", required: false, type: string, default: "" }
       review:       { description: "1 = also review the app against the request (shots/review.json)", required: false, type: string, default: "" }
       request_b64:  { description: "the user's request, base64 of UTF-8 text (only with review=1; never printed)", required: false, type: string, default: "" }
 
@@ -209,7 +209,7 @@ jobs:
         run: |
           # Allow-list, as in build-app.yml.
           case "$MODEL_INPUT" in
-            claude-sonnet-5-5|claude-opus-5-5|gpt-6.2-sol|gpt-6.2-astra|gpt-6.3-astra|gpt-6.1-sol|deepseek-flash|deepseek-v4-pro) CLAUDE_MODEL="$MODEL_INPUT" ;;
+            claude-sonnet-5-5|claude-opus-5-5|gpt-6.2-sol|gpt-6.2-astra|gpt-6.3-astra|gpt-6.1-sol|deepseek-flash|deepseek-v4-pro|gemini-helium|gemini-4-neon) CLAUDE_MODEL="$MODEL_INPUT" ;;
           esac
           source scripts/ai-env.sh  # Claude or GPT (gpt-* models), by $CLAUDE_MODEL
           npm install -g @anthropic-ai/claude-code >/dev/null

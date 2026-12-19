@@ -28,7 +28,7 @@ for m in "${CLAUDE_MODEL:-}" "${more[@]}"; do
   [ "$dup" = 1 ] || models+=("$m")
 done
 
-engine_of() { case "$1" in gpt-*|deepseek-*) echo gpt ;; *) echo claude ;; esac; }
+engine_of() { case "$1" in gpt-*|deepseek-*|gemini-*) echo gpt ;; *) echo claude ;; esac; }
 started="$first"  # the conversation so far (if any) is this model's
 [ "$append" = 1 ] || : > "$log"
 rc=1; tried=0

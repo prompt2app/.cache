@@ -74,7 +74,7 @@ TURN_LIMIT_NOTE = "这次修改步骤太多，AI 做到上限先停下了，可�
 AUTO_COMPACT_WINDOW = os.environ.get("AUTO_COMPACT_WINDOW") or "150000"
 GPT_EFFORT = os.environ.get("GPT_EFFORT") or "medium"
 ALLOWED_MODELS = {"claude-sonnet-5-5", "claude-opus-5-5", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.3-astra", "gpt-6.1-sol",
-                  "deepseek-flash", "deepseek-v4-pro"}
+                  "deepseek-flash", "deepseek-v4-pro", "gemini-helium", "gemini-4-neon"}
 SEMVER = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
 FILE_NAME = re.compile(r"^[A-Za-z0-9._-]{1,160}$")
 MAX_UPLOAD = 30 * 1024 * 1024
@@ -279,7 +279,7 @@ def upload_file(origin, job_id, path, tries=4):
 
 def child_env(extra=None, ai=False, model=None):
     """Environment for child processes. AI-written code (Claude Code, npm scripts) never sees CALLBACK_SECRET.
-    model: the Claude Code run's model; a gpt-* / deepseek-* model points it at GPT_BASE_URL / GPT_AUTH_TOKEN (as
+    model: the Claude Code run's model; a gpt-* / deepseek-* / gemini-* model points it at GPT_BASE_URL / GPT_AUTH_TOKEN (as
     scripts/ai-env.sh does in build-app.yml). GPT_* themselves never reach a child."""
     env = dict(os.environ)
     gpt_url, gpt_token = env.pop("GPT_BASE_URL", ""), env.pop("GPT_AUTH_TOKEN", "")
@@ -290,7 +290,7 @@ def child_env(extra=None, ai=False, model=None):
         env.pop("GITHUB_TOKEN", None)
     if ai:
         env.setdefault("CLAUDE_CODE_AUTO_COMPACT_WINDOW", AUTO_COMPACT_WINDOW)
-    if ai and str(model or "").startswith(("gpt-", "deepseek-")):
+    if ai and str(model or "").startswith(("gpt-", "deepseek-", "gemini-")):
         if (not gpt_url or not gpt_token) and not (str(model).startswith("deepseek-") and ds_key):
             log(f"::error::model {model} needs the secrets GPT_BASE_URL and GPT_AUTH_TOKEN")
         env["ANTHROPIC_BASE_URL"], env["ANTHROPIC_AUTH_TOKEN"] = gpt_url, gpt_token

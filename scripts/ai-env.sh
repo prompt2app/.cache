@@ -2,7 +2,7 @@
 #
 #   claude-*  Anthropic or its gateway: secrets ANTHROPIC_BASE_URL + ANTHROPIC_AUTH_TOKEN (or ANTHROPIC_API_KEY).
 #   deepseek-*  DeepSeek's own API (secret DEEPSEEK_API_KEY), or the gateway below when it is not set.
-#   gpt-* / deepseek-*  GPT / DeepSeek models through a gateway that speaks Anthropic's /v1/messages (sub2api
+#   gpt-* / deepseek-* / gemini-*  GPT / DeepSeek / Gemini models through a gateway that speaks Anthropic's /v1/messages (sub2api
 #             "messages dispatch"): secrets GPT_BASE_URL + GPT_AUTH_TOKEN. Claude Code itself stays the agent; every
 #             model it would pick on its own (haiku for small jobs, subagents) is the same model, so no request asks
 #             for a claude-* name.
@@ -37,6 +37,18 @@ case "${CLAUDE_MODEL:-}" in
       ANTHROPIC_DEFAULT_OPUS_MODEL="$CLAUDE_MODEL" ANTHROPIC_SMALL_FAST_MODEL="$CLAUDE_MODEL" \
       CLAUDE_CODE_SUBAGENT_MODEL="$CLAUDE_MODEL"
     export CLAUDE_CODE_EFFORT_LEVEL="${GPT_EFFORT:-medium}"
+    ;;
+  gemini-*)
+    if [ -z "${GPT_BASE_URL:-}" ] || [ -z "${GPT_AUTH_TOKEN:-}" ]; then
+      echo "::error::model $CLAUDE_MODEL needs the secrets GPT_BASE_URL and GPT_AUTH_TOKEN"
+    fi
+    export ANTHROPIC_BASE_URL="${GPT_BASE_URL:-}"
+    export ANTHROPIC_AUTH_TOKEN="${GPT_AUTH_TOKEN:-}"
+    unset ANTHROPIC_API_KEY
+    export ANTHROPIC_DEFAULT_HAIKU_MODEL="$CLAUDE_MODEL" ANTHROPIC_DEFAULT_SONNET_MODEL="$CLAUDE_MODEL" \
+      ANTHROPIC_DEFAULT_OPUS_MODEL="$CLAUDE_MODEL" ANTHROPIC_SMALL_FAST_MODEL="$CLAUDE_MODEL" \
+      CLAUDE_CODE_SUBAGENT_MODEL="$CLAUDE_MODEL"
+    unset CLAUDE_CODE_EFFORT_LEVEL
     ;;
   *)
     unset CLAUDE_CODE_EFFORT_LEVEL

@@ -304,7 +304,7 @@ def send(body):
 
 def family_of(model):
     """The Worker's model family (src/engine.js familyOf): one AI-service report per family per run counts."""
-    return "deepseek" if model.startswith("deepseek-") else "gpt" if model.startswith("gpt-") else "claude"
+    return "deepseek" if model.startswith("deepseek-") else "gemini" if model.startswith("gemini-") else "gpt" if model.startswith("gpt-") else "claude"
 
 
 def _ai_error_module():

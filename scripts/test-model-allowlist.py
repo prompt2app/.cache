@@ -50,6 +50,22 @@ class FactoryModelAllowlist(unittest.TestCase):
                       and any(isinstance(name, ast.Name) and name.id == 'ALLOWED_MODELS' for name in node.targets))
         self.assertIn(MODEL, ast.literal_eval(target))
 
+    def test_gemini_models_allowed_everywhere(self):
+        module = ast.parse((ROOT / 'scripts' / 'session.py').read_text())
+        target = next(node.value for node in module.body if isinstance(node, ast.Assign)
+                      and any(isinstance(name, ast.Name) and name.id == 'ALLOWED_MODELS' for name in node.targets))
+        allowed = ast.literal_eval(target)
+        for model in ('gemini-helium', 'gemini-4-neon'):
+            self.assertIn(model, allowed)
+            results = list(run_steps('build-app.yml', 'Resolve model',
+                                     {'MODEL_INPUT': f'{model},deepseek-flash,invalid-model', 'DEFAULT_MODEL': DEFAULT}))
+            self.assertEqual(len(results), 5)
+            for result in results:
+                self.assertEqual(result, {'model': model, 'fallbacks': 'deepseek-flash'})
+            self.assertEqual(list(run_steps('dev-session.yml', 'Resolve model', {'DEFAULT_MODEL': model})), [{'model': model}])
+            self.assertEqual(list(run_steps('screenshots.yml', 'Claude Code takes the screenshots',
+                                           {'MODEL_INPUT': model, 'CLAUDE_MODEL': DEFAULT}, 'source scripts/ai-env.sh')), [model])
+
 
 if __name__ == '__main__':
     unittest.main()
