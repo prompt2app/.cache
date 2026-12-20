@@ -384,7 +384,9 @@ Deliver the front end, the backend and the database together:
 
 ## Project documentation (every app, new or revised)
 The source zip goes to people who will develop, host and hand over the app. Besides `README.md`, always ship a
-`docs/` folder, written in the request's language (file names stay English), kept true to the code:
+`docs/` folder, written in the request's language (file names stay English), kept true to the code.
+For small tools, keep each guide brief, cover only requested platforms and link to shared steps instead of
+repeating instructions. Write independent guides together in one turn.
 - `docs/ARCHITECTURE.md` — 架构说明: the stack and why; a directory tree of the important folders/files with one
   line each; the main modules and how data flows between them (a small ASCII or Mermaid diagram is welcome); where
   and how data is stored (local storage keys / files / database tables with their fields); any backend or network
@@ -608,26 +610,30 @@ are not installed yet). Keep the template's tooling; if `uniapp/package.json` is
 - No secrets or keys except ones the user supplied (see 「需要你提供」). Do not touch files outside `uniapp/` except the shared root files.
 
 ### B3. It must build
-From `uniapp/`, all of these must succeed with **zero errors** (warnings about the Sass legacy API or
-dependency deprecations are fine):
+For a new app, check the outputs selected in `Target platforms:` in REQUEST.md. Keep the shared source
+portable, but do not compile unrequested targets. For a revision follow the revision rules below.
+- For pure logic tests use a separate `uniapp/vitest.config.mts` with `export default { test: { environment: 'node' } }`
+  so Vitest does not load the uni-app Vite plugin. Choose a Vitest version compatible with the template's Vite.
+- Finish dependency edits together. In `uniapp/` run each applicable check once, with zero errors:
 ```bash
-npm install
-npm run build:h5          # -> dist/build/h5/index.html
-npm run build:mp-weixin   # -> dist/build/mp-weixin/app.json and project.config.json
-npm test                  # vitest, if a "test" script exists (it must for any non-trivial logic)
+npm install --no-audit --no-fund
+npm run build:h5          # only when `h5` is selected; expect dist/build/h5/index.html
+npm run build:mp-weixin   # only when `weixin` is selected; expect app.json and project.config.json
+npm test                  # when a test script exists (required for non-trivial logic)
 ```
-Fix every error and re-run until clean. Do not stop while anything fails. Use `npm` (not pnpm) here.
+Fix failures and repeat only affected checks. Use npm, not pnpm. Do not install extra browsers or screenshot
+toolchains unless requested or needed to investigate a rendering problem. Do not skip requested UI checks.
 If `npm install` reports peer-dependency conflicts, use the template's own pinned versions; add
 `.npmrc` with `legacy-peer-deps=true` only if truly needed.
 
 ### B4. Files for the user
 - `uniapp/README.md`, in the request's language, containing:
   1. What the app does and its features.
-  2. **Run / build:** `npm install`, `npm run dev:h5`, `npm run dev:mp-weixin`, `npm run build:h5`,
+  2. **Run / build:** document only the selected targets from `npm install`, `npm run dev:h5`, `npm run dev:mp-weixin`, `npm run build:h5`,
      `npm run build:mp-weixin`, `npm test`; where the outputs go.
-  3. **Deploy the H5 site:** upload the contents of `dist/build/h5` to any static host (hash routing,
+  3. **Deploy the H5 site** (if selected): upload the contents of `dist/build/h5` to any static host (hash routing,
      relative paths, so a sub-folder works); it must be served over http(s), not opened as `file://`.
-  4. **Import into WeChat DevTools (微信开发者工具):** unzip the mini-program package (or build and use
+  4. **Import into WeChat DevTools (微信开发者工具)** (if selected): unzip the mini-program package (or build and use
      `dist/build/mp-weixin`) → open WeChat DevTools → 导入项目 → choose that folder → fill in **your own
      AppID** (register at mp.weixin.qq.com; 个人主体 is enough for most tool-type apps; with `touristappid`
      you can only preview in the simulator). To make the AppID permanent, set `mp-weixin.appid` in
