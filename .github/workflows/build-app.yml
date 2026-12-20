@@ -332,6 +332,7 @@ jobs:
           CLAUDE_MODEL: ${{ steps.model.outputs.model }}
           FALLBACK_MODELS: ${{ steps.model.outputs.fallbacks }}
           MODE: ${{ inputs.mode }}
+          PLATFORMS: ${{ inputs.platforms }}
           CLONE: ${{ steps.prep.outputs.clone }}
         run: |
           # Empty secrets must be unset, not exported as "": the CLI would use them as-is.
@@ -374,6 +375,9 @@ jobs:
             if [ "$mem" = stale ]; then
               task="Note: this conversation continues on a new machine, and the files are an earlier version than the one your last messages produced (that change was rolled back or the user went back to an older version). Edits you remember making may not be on disk: re-read the files you need before editing them. $task"
             fi
+          fi
+          if [ "$MODE" = "" ] && [ "$APP_KIND" = "" ] && [ "$CLONE" != "true" ] && [ "$PLATFORMS" = "h5" ]; then
+            task="$task For this H5-only app, implement exactly the requested scope. Keep simple single-purpose tools focused: do not add unrequested dashboards, charts, extra pages or data. Use the shared theme, concise docs and the required logic tests. Run the H5 build and tests once and fix failures. Do not write browser automation, start browsers or install screenshot tools unless the user requests this or you must diagnose an actual rendering error. The platform handles screenshots separately. Finish promptly after the required checks."
           fi
           # Live progress for the page (intent, the agent's task list, recent steps, closing summary): scripts/activity.py.
           rm -f ../agent.stop; touch ../agent.raw.log
