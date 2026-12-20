@@ -43,8 +43,8 @@ MAX_BYTES = 30 * 1024 * 1024
 # 压缩记忆 (2026-12-06): every AI step re-reads the whole conversation, so a long history made one revise cost tens of
 # millions of tokens. After a run whose context is above COMPACT_AFTER tokens, Claude Code's /compact turns the
 # conversation into a summary of what matters, and only the part from the last compaction on is stored.
-COMPACT_AFTER = int(os.environ.get("MEMORY_COMPACT_AFTER") or 60000)
-COMPACT_PROMPT = ("/compact Keep what the next change request on this app needs: what the app is for, its structure "
+COMPACT_AFTER = int(os.environ.get("MEMORY_COMPACT_AFTER") or 150000)
+COMPACT_PROMPT = ("/compact Write one concise handoff under 5000 tokens. Merge earlier summaries; never quote them or replay the conversation. Keep what the next change request on this app needs: what the app is for, its structure "
                   "(files, modules, data model, build setup), decisions and conventions, what the user asked for and "
                   "prefers, known problems and anything left unfinished. Drop file contents, build and test output and "
                   "step-by-step tool results.")
@@ -163,15 +163,21 @@ def context_tokens(work):
     return last
 
 
-def compact(work, model=None, env=None, timeout=600):
+def compact(work, model=None, env=None, timeout=120):
     """/compact the newest conversation of `work` when its context is above COMPACT_AFTER. Returns a short word for the
     log: "short", "compacted <before> -> <after>" or "failed". Never raises. `env`: the AI environment (scripts/ai-env.sh
     or session.py child_env); the factory secrets are removed from it either way."""
     try:
+        # Avoid starting optional work when packaging needs the remaining job time.
+        until = int(os.environ.get("MEMORY_COMPACT_UNTIL") or 0)
+        if until and time.time() + timeout >= until:
+            return "late"
         before = context_tokens(work)
         if COMPACT_AFTER <= 0 or before <= COMPACT_AFTER:
             return "short"
         run_env = dict(env if env is not None else os.environ)
+        # Scope the output budget to /compact, not the coding process.
+        run_env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] = "5000"
         for v in ("CALLBACK_SECRET", "GH_TOKEN", "GITHUB_TOKEN"):
             run_env.pop(v, None)
         model = model if model is not None else run_env.get("CLAUDE_MODEL", "")
@@ -184,6 +190,8 @@ def compact(work, model=None, env=None, timeout=600):
             log(f"::warning::memory: compact failed (exit {out.returncode}): {out.stderr[-300:]!r}")
             return "failed"
         return f"compacted {before} -> {context_tokens(work) or 'summary'}"
+    except subprocess.TimeoutExpired:
+        return "timeout"
     except Exception as err:  # noqa: BLE001 - compacting is a bonus, never a reason to fail a run
         log(f"::warning::memory: compact crashed: {err!r}")
         return "failed"

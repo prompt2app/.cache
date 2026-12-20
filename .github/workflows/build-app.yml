@@ -89,6 +89,9 @@ jobs:
       slug: ${{ steps.meta.outputs.slug }}
     steps:
       - uses: actions/checkout@v4
+      # Reserve the last five minutes of the 90-minute job for source packaging and upload.
+      - name: Set optional memory deadline
+        run: echo "MEMORY_COMPACT_UNTIL=$(( $(date +%s) + 85 * 60 ))" >> "$GITHUB_ENV"
       - name: Tell the Worker generation started
         # The run id lets the Worker cancel this run when the user presses "cancel".
         run: scripts/callback.sh "{\"status\":\"generating\",\"run_id\":\"$GITHUB_RUN_ID\"}"
