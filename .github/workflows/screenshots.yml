@@ -51,6 +51,9 @@ jobs:
     timeout-minutes: 60
     env:
       GH_TOKEN: ${{ github.token }}
+    # "true" when there is something to send back (screenshots or a review); else publish is skipped.
+    outputs:
+      ok: ${{ steps.check.outputs.ok }}
     steps:
       - uses: actions/checkout@v4
 
@@ -211,6 +214,8 @@ jobs:
           case "$MODEL_INPUT" in
             claude-sonnet-5-5|claude-opus-5-5|gpt-6.2-sol|gpt-6.2-astra|gpt-6.3-astra|gpt-6.1-sol|deepseek-flash|deepseek-v4-pro|gemini-helium|gemini-4-neon) CLAUDE_MODEL="$MODEL_INPUT" ;;
           esac
+          # ai-env.sh unsets the keys it does not use: keep them for the second try below.
+          SAVED_GPT_BASE_URL="$GPT_BASE_URL" SAVED_GPT_AUTH_TOKEN="$GPT_AUTH_TOKEN" SAVED_DEEPSEEK_API_KEY="$DEEPSEEK_API_KEY"
           source scripts/ai-env.sh  # Claude or GPT (gpt-* models), by $CLAUDE_MODEL
           npm install -g @anthropic-ai/claude-code >/dev/null
           CLAUDE_BIN=$(command -v claude || echo "$(npm prefix -g)/bin/claude")
@@ -227,20 +232,45 @@ jobs:
           mkdir -p ws/shots
           # The request is the user's private text: read from the event file (a step env value would be printed in the
           # public log's env header), written to a file for the AI, never echoed.
+          # Native apps get more turns: driving the emulator with adb takes more steps (2026-12-19: 4 runs used all 60).
           task="take the screenshots of this app (VIEWPORT=$VIEWPORT)."; turns=60
+          if [ "$NATIVE" = true ]; then turns=90; fi
           if [ "$REVIEW" = "1" ]; then
             jq -r '.inputs.request_b64 // ""' "$GITHUB_EVENT_PATH" | base64 -d > ws/REQUEST.md 2>/dev/null || : > ws/REQUEST.md
-            task="take the screenshots of this app and review it (VIEWPORT=$VIEWPORT, REVIEW=1)."; turns=80
+            task="take the screenshots of this app and review it (VIEWPORT=$VIEWPORT, REVIEW=1)."; turns=$((turns + 20))
           fi
           cd ws
-          "$CLAUDE_BIN" -p "Read CLAUDE.md and do what it says: $task" \
-            --model "$CLAUDE_MODEL" --dangerously-skip-permissions --max-turns "$turns" \
-            --output-format stream-json --verbose > "$RUNNER_TEMP/agent.raw.log" 2>&1 \
-            || { echo "::warning::claude exited with an error"; python3 ../scripts/ai_error.py "$RUNNER_TEMP/agent.raw.log" || true; }
-          # How the run ended (subtype, steps), no content: this log is public.
-          jq -Rrc 'fromjson? | select(.type=="result") | {subtype, num_turns, is_error, duration_ms}' "$RUNNER_TEMP/agent.raw.log" 2>/dev/null | tail -1 || true
+          run_ai() {
+            "$CLAUDE_BIN" -p "Read CLAUDE.md and do what it says: $task" \
+              --model "$CLAUDE_MODEL" --dangerously-skip-permissions --max-turns "$turns" \
+              --output-format stream-json --verbose > "$RUNNER_TEMP/agent.raw.log" 2>&1 \
+              || echo "::warning::claude ($CLAUDE_MODEL) exited with an error"
+            # How the run ended (subtype, steps), no content: this log is public.
+            jq -Rrc 'fromjson? | select(.type=="result") | {subtype, num_turns, is_error, duration_ms}' "$RUNNER_TEMP/agent.raw.log" 2>/dev/null | tail -1 || true
+          }
+          run_ai
+          # The AI service failed (2026-12-18/19: the GPT gateway answered 503 on the first turn, ~20 runs) and nothing
+          # came out: once more with the other family (DeepSeek's own API, or the GPT gateway when DeepSeek failed).
+          err=$(python3 ../scripts/ai_error.py "$RUNNER_TEMP/agent.raw.log" 2>/dev/null || true)
+          if [ -n "$err" ]; then echo "AI error: $err"; fi
+          if [ -n "$err" ] && [ ! -s shots/shots.json ] && [ ! -s shots/review.json ]; then
+            next=""
+            case "$CLAUDE_MODEL" in
+              deepseek-*) if [ -n "$SAVED_GPT_AUTH_TOKEN" ]; then next=gpt-6.2-sol; fi ;;
+              *)          if [ -n "$SAVED_DEEPSEEK_API_KEY" ]; then next=deepseek-flash; fi ;;
+            esac
+            if [ -n "$next" ]; then
+              echo "::warning::second try with $next"
+              rm -rf shots tool; mkdir -p shots
+              export GPT_BASE_URL="$SAVED_GPT_BASE_URL" GPT_AUTH_TOKEN="$SAVED_GPT_AUTH_TOKEN" DEEPSEEK_API_KEY="$SAVED_DEEPSEEK_API_KEY"
+              CLAUDE_MODEL="$next"
+              source ../scripts/ai-env.sh
+              run_ai
+            fi
+          fi
 
       - name: Check the screenshots
+        id: check
         run: |
           python3 - <<'EOF'
           import json, os, pathlib, shutil
@@ -277,14 +307,21 @@ jobs:
               review["shots"] = len(kept)
               (out / "review.json").write_text(json.dumps(review, ensure_ascii=False), "utf-8")
               print("review: yes")
-          if not kept and review is None: raise SystemExit("no screenshots")
+          if not kept and review is None:
+              # Nothing to send back: a warning, not a failed run (each failed run mails the repo owner); the Worker
+              # keeps the earlier screenshots and shoots again when the app is shared or listed.
+              print("::warning::no screenshots")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as o:
+              o.write(f"ok={'true' if kept or review is not None else 'false'}\n")
           EOF
       # Kept one day: the review (in it with REVIEW=1) quotes what the user asked for.
       - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.ok == 'true'
         with: { name: shots, path: out-shots/*, retention-days: 1 }
 
   publish:
     needs: [shoot]
+    if: needs.shoot.outputs.ok == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
