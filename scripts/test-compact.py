@@ -17,6 +17,18 @@ class CompactTest(unittest.TestCase):
             self.assertEqual(actual, custom or '500000')
         self.assertEqual(session.child_env(ai=True)['CLAUDE_CODE_AUTO_COMPACT_WINDOW'], '500000')
 
+    def test_gateway_models(self):
+        shell = Path(__file__).with_name('ai-env.sh')
+        for model in ('gpt-6.2-sol', 'gpt-6.3-astra', 'gemini-helium', 'gemini-4-neon', 'deepseek-flash'):
+            with self.subTest(model=model), patch.dict(os.environ, {
+                'CLAUDE_MODEL': model, 'GPT_AUTH_TOKEN': 'fake', 'GPT_BASE_URL': 'https://gateway.invalid',
+                'DEEPSEEK_API_KEY': 'fake' if model.startswith('deepseek-') else ''
+            }, clear=True):
+                dev = session.child_env(ai=True, model=model)
+                result = subprocess.check_output(['bash', '-c', 'source "$1"; printf "%s %s %s" "$CLAUDE_CODE_AUTO_COMPACT_WINDOW" "$ANTHROPIC_BASE_URL" "$ANTHROPIC_DEFAULT_SONNET_MODEL"', 'test', str(shell)], text=True)
+                self.assertEqual(result, f"500000 {dev['ANTHROPIC_BASE_URL']} {model}")
+                self.assertEqual(dev['CLAUDE_CODE_AUTO_COMPACT_WINDOW'], '500000')
+
     @patch('memory.subprocess.run')
     def test_short_or_near_deadline(self, run):
         with patch('memory.context_tokens', return_value=150000):

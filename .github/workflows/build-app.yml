@@ -109,13 +109,6 @@ jobs:
           echo "desktop=$desktop" >> "$GITHUB_OUTPUT"
           echo "web=$web" >> "$GITHUB_OUTPUT"
 
-      - name: System dependencies (Tauri 2 on Linux)
-        if: steps.plan.outputs.desktop == 'true'
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev \
-            libssl-dev libayatana-appindicator3-dev librsvg2-dev python3-pil
-
       - uses: pnpm/action-setup@v4
         with: { version: 10 }
       - uses: actions/setup-node@v4
@@ -233,6 +226,18 @@ jobs:
             done
           fi
 
+          if [ "$MODE" = "revise" ] && grep -q '^#p2a-packfix' work/REQUEST.md; then
+            echo "packfix=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Normal revisions run frontend and cross-target checks, not a Linux desktop build.
+      - name: System dependencies (Tauri 2 on Linux)
+        if: steps.plan.outputs.desktop == 'true' && (inputs.mode != 'revise' || steps.prep.outputs.packfix == 'true')
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev \
+            libssl-dev libayatana-appindicator3-dev librsvg2-dev python3-pil
+
       # A JeecgBoot system: the official source next to the project for the AI to copy from (agent/skills/jeecgboot)
       # and for the JeecgBoot gate; Maven's cache for that gate.
       - name: JeecgBoot reference
@@ -260,8 +265,13 @@ jobs:
         id: gradleweek
         if: contains(format(',{0},', inputs.platforms), ',android,')
         run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      # A Tauri revision with no Android plugins runs no Gradle tasks. New plugins can still build cold.
       - name: Restore Gradle cache
-        if: contains(format(',{0},', inputs.platforms), ',android,')
+        if: >-
+          contains(format(',{0},', inputs.platforms), ',android,') &&
+          (inputs.mode != 'revise' || steps.prep.outputs.packfix == 'true' ||
+          hashFiles('work/src-tauri/tauri.conf.json') == '' ||
+          hashFiles('work/src-tauri/**/android/build.gradle', 'work/src-tauri/**/android/build.gradle.kts') != '')
         continue-on-error: true
         uses: actions/cache/restore@v4
         with:
