@@ -167,6 +167,7 @@ jobs:
             printf '%s' "$REQUEST_B64" | base64 -d > work/REQUEST.md
           fi
           cp agent/CLAUDE.md work/CLAUDE.md
+          { printf '\n\n'; cat agent/efficiency.md; } >> work/CLAUDE.md
           # Lessons the team adopted from real users' problems (自我优化), appended to the AI's rules.
           scripts/fetch-lessons.sh work/CLAUDE.md app
           # Private reference images (no-op without any). Downloaded with per-request signatures.
@@ -627,6 +628,7 @@ jobs:
           # Kept in the source zip as the original request (the next 修改 reads it as context).
           cp work/REQUEST.md work/REQUEST.orig.md 2>/dev/null || true
           cp agent/NOCODE.md work/CLAUDE.md
+          { printf '\n\n'; cat agent/efficiency.md; } >> work/CLAUDE.md
           scripts/fetch-lessons.sh work/CLAUDE.md nocode
           mkdir -p work/qqy
           scripts/fetch-images.sh work
@@ -911,6 +913,7 @@ jobs:
           fi
           cp work/REQUEST.md work/REQUEST.orig.md 2>/dev/null || true
           cp agent/PPT.md work/CLAUDE.md
+          { printf '\n\n'; cat agent/efficiency.md; } >> work/CLAUDE.md
           mkdir -p work/assets
           scripts/fetch-images.sh work
           if ls work/requirements/doc-* >/dev/null 2>&1 || ls work/ref-* >/dev/null 2>&1; then
@@ -1231,6 +1234,7 @@ jobs:
           fi
           cp work/REQUEST.md work/REQUEST.orig.md 2>/dev/null || true
           cp agent/DOC.md work/CLAUDE.md
+          { printf '\n\n'; cat agent/efficiency.md; } >> work/CLAUDE.md
           scripts/fetch-images.sh work
           if ls work/requirements/doc-* >/dev/null 2>&1 || ls work/ref-* >/dev/null 2>&1; then
             {
@@ -1528,6 +1532,7 @@ jobs:
           # checks a copy against this (scripts/pack-guard.py).
           echo "pack_sum=$(python3 scripts/pack-guard.py digest "$RUNNER_TEMP/vpack")" >> "$GITHUB_OUTPUT"
           cp "$RUNNER_TEMP/vpack/VIDEO.md" work/CLAUDE.md
+          { printf '\n\n'; cat agent/efficiency.md; } >> work/CLAUDE.md
           scripts/fetch-images.sh work
           # Before the AI runs: which uploads are photos of real people (the Worker marks them 「真人」 in the request)
           # and which pictures may stay in refs/. The Package step uses these outputs to keep real photos out of

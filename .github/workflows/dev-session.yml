@@ -99,6 +99,7 @@ jobs:
           cp -R "$RUNNER_TEMP/head/$top/." work/
           test -f work/app.json || { echo "::error::app.json missing from the source"; exit 1; }
           cp agent/CLAUDE.md work/CLAUDE.md
+          { printf '\n\n'; cat agent/efficiency.md; } >> work/CLAUDE.md
           "$FACTORY/scripts/fetch-lessons.sh" work/CLAUDE.md app
           # The uni-app project starts from the official CLI template when the app has none yet (retry: GitHub tarball).
           case ",$PLATFORMS," in

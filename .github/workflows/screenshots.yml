@@ -239,6 +239,7 @@ jobs:
             jq -r '.inputs.request_b64 // ""' "$GITHUB_EVENT_PATH" | base64 -d > ws/REQUEST.md 2>/dev/null || : > ws/REQUEST.md
             task="take the screenshots of this app and review it (VIEWPORT=$VIEWPORT, REVIEW=1)."; turns=$((turns + 20))
           fi
+          { printf '\n\n'; cat agent/efficiency.md; } >> ws/CLAUDE.md
           cd ws
           run_ai() {
             "$CLAUDE_BIN" -p "Read CLAUDE.md and do what it says: $task" \
