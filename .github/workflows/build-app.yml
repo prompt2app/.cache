@@ -2206,6 +2206,7 @@ jobs:
     needs: [generate, prepare]
     if: ${{ !cancelled() && ((needs.generate.result == 'success' && needs.generate.outputs.refused != 'true') || needs.prepare.result == 'success') && inputs.mode != 'revise' && contains(format(',{0},', inputs.platforms), ',macos,') }}
     runs-on: macos-latest
+    permissions: {contents: read, actions: read}
     timeout-minutes: 60
     env:
       SLUG: ${{ needs.generate.outputs.slug || needs.prepare.outputs.slug }}
@@ -2239,6 +2240,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         if: steps.kind.outputs.native != 'true'
         with: { targets: "aarch64-apple-darwin,x86_64-apple-darwin" }
+      - name: Restore verified Mac dependencies
+        if: steps.kind.outputs.native != 'true' && vars.DISABLE_MAC_SEED != '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/mac-seed.sh || echo '::warning::Mac seed unavailable, using cold build'
       - name: Build universal installer
         if: steps.kind.outputs.native != 'true'
         shell: bash
