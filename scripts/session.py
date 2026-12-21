@@ -281,7 +281,7 @@ def upload_file(origin, job_id, path, tries=4):
 
 def child_env(extra=None, ai=False, model=None):
     """Environment for child processes. AI-written code (Claude Code, npm scripts) never sees CALLBACK_SECRET.
-    model: the Claude Code run's model; a gpt-* / deepseek-* / gemini-* model points it at GPT_BASE_URL / GPT_AUTH_TOKEN (as
+    model: the Claude Code run's model; DeepSeek uses its own API, GPT and Gemini use the gateway (as
     scripts/ai-env.sh does in build-app.yml). GPT_* themselves never reach a child."""
     env = dict(os.environ)
     gpt_url, gpt_token = env.pop("GPT_BASE_URL", ""), env.pop("GPT_AUTH_TOKEN", "")
@@ -293,11 +293,14 @@ def child_env(extra=None, ai=False, model=None):
     if ai:
         env.setdefault("CLAUDE_CODE_AUTO_COMPACT_WINDOW", AUTO_COMPACT_WINDOW)
     if ai and str(model or "").startswith(("gpt-", "deepseek-", "gemini-")):
-        if (not gpt_url or not gpt_token) and not (str(model).startswith("deepseek-") and ds_key):
-            log(f"::error::model {model} needs the secrets GPT_BASE_URL and GPT_AUTH_TOKEN")
-        env["ANTHROPIC_BASE_URL"], env["ANTHROPIC_AUTH_TOKEN"] = gpt_url, gpt_token
-        if str(model).startswith("deepseek-") and ds_key:  # DeepSeek's own API (as scripts/ai-env.sh)
+        if str(model).startswith("deepseek-"):
+            if not ds_key:
+                raise RuntimeError(f"model {model} needs DEEPSEEK_API_KEY")
             env["ANTHROPIC_BASE_URL"], env["ANTHROPIC_AUTH_TOKEN"] = "https://api.deepseek.com/anthropic", ds_key
+        else:
+            if not gpt_url or not gpt_token:
+                log(f"::error::model {model} needs the secrets GPT_BASE_URL and GPT_AUTH_TOKEN")
+            env["ANTHROPIC_BASE_URL"], env["ANTHROPIC_AUTH_TOKEN"] = gpt_url, gpt_token
         env.pop("ANTHROPIC_API_KEY", None)
         for v in ("ANTHROPIC_DEFAULT_HAIKU_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL",
                   "ANTHROPIC_SMALL_FAST_MODEL", "CLAUDE_CODE_SUBAGENT_MODEL"):
