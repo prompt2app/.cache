@@ -17,25 +17,10 @@ if [[ $kind == native ]]; then
 else
   [[ $(rustc -V) == 'rustc 1.100.1 (20ddd0171 2026-11-25)' ]] || exit 0
   [[ -d app/src-tauri && ! -L app/src-tauri && ! -e app/src-tauri/target && ! -L app/src-tauri/target ]] || exit 0
-  for dir in app app/src-tauri; do
-    [[ ! -e $dir/rust-toolchain && ! -e $dir/rust-toolchain.toml && ! -e $dir/.cargo ]] || exit 0
-  done
-  (cd app; source ../scripts/desktop-release.sh; [[ ${CARGO_PROFILE_RELEASE_LTO:-} == thin ]]) || exit 0
-  python -I - "$kind" <<'PY' || exit 0
-from pathlib import Path
-import sys, tomllib
-
-def crates(root):
-    p = Path(root) / 'src-tauri/Cargo.lock'
-    if not p.is_file() or p.is_symlink() or p.stat().st_size > 1000000:
-        raise SystemExit(1)
-    return {c['name']:c['version'] for c in tomllib.loads(p.read_text())['package'] if 'source' in c}
-app, seed = crates('app'), crates('templates/tauri-app')
-keys = ['tauri', 'tauri-build', 'tauri-utils', 'tauri-runtime', 'serde', 'serde_json']
-if sys.argv[1] == 'windows':
-    keys += ['tauri-runtime-wry', 'wry', 'tao']
-raise SystemExit(any(app.get(k) != seed[k] for k in keys))
-PY
+  if ! (cd app && python -I ../scripts/release-match.py "$kind" >/dev/null); then
+    echo "Skipping $kind seed: custom profile or incompatible dependencies"
+    exit 0
+  fi
 fi
 if [[ $kind != windows ]]; then
   [[ ! -e ~/.gradle/caches && ! -e ~/.gradle/wrapper ]] || exit 0
