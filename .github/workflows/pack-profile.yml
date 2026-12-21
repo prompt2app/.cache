@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [windows, android, native]
+        kind: [windows]
     runs-on: ${{ matrix.kind == 'windows' && 'windows-latest' || 'ubuntu-24.04' }}
     timeout-minutes: 38
     env:

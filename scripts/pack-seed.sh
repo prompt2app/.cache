@@ -45,14 +45,18 @@ trap 'rm -rf -- "$work"' EXIT
 curl -fsSL --proto '=https' --max-time 60 -H "Authorization: Bearer $GH_TOKEN" \
   "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "$work/archive.zip"
 unset GH_TOKEN
-python -I - "$work" <<'PY'
+python -I - "$work" "$digest" <<'PY' || exit 1
 from pathlib import Path
-import sys, zipfile, shutil
+import hashlib, sys, zipfile
 root = Path(sys.argv[1])
+sha = hashlib.sha256()
 with zipfile.ZipFile(root/'archive.zip') as z, z.open('deps.tar.zst') as src, (root/'deps.tar.zst').open('wb') as dest:
-    shutil.copyfileobj(src, dest)
+    while chunk := src.read(1024 * 1024):
+        sha.update(chunk)
+        dest.write(chunk)
+if sha.hexdigest() != sys.argv[2]:
+    raise SystemExit('Dependency digest mismatch')
 PY
-[[ $(sha256sum "$work/deps.tar.zst" | cut -d' ' -f1) == "$digest" ]]
 (cd "$work"; zstd -dc deps.tar.zst | tar -xf -)
 seed=$work/seed
 if [[ $kind != native ]]; then rustc -Vv | cmp -s - "$seed/target/seed-rustc"; fi
