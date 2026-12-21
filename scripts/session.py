@@ -1308,6 +1308,7 @@ class Session:
         status, data = self.callback(jid, {
             "status": "done", "message": message, "platform_states": states, "app": app,
             "files": files, "version": version, "rebuild": False, "session": True,
+            "native_pet": self.native_android() and publish.pet_metadata(app),
         }, tries=9)
         if status == 200 and isinstance(data, dict) and not data.get("ignored"):
             self.shas[jid] = sha

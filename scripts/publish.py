@@ -171,10 +171,29 @@ def platform_outcome(platform, result):
     return "ok" if result == "success" else "failed"
 
 
+def pet_metadata(app):
+    """Older Android projects predate the explicit artwork descriptor."""
+    if isinstance(app.get("petPreview"), dict) and app["petPreview"].get("idle"):
+        return True
+    text = " ".join(str(app.get(k, "")) for k in ("name", "tagline", "description", "features"))
+    return bool(re.search(r"桌宠|桌面宠物|デスクトップペット|\b(?:desktop|floating|screen) pet\b", text, re.I))
+
+
+def default_pet_art(z, top):
+    # No guesses from arbitrary pictures, user uploads, launcher icons or alternate characters.
+    manifest = f"{top}/app/src/main/AndroidManifest.xml"
+    if manifest not in z.namelist() or z.getinfo(manifest).file_size > 256 * 1024:
+        return None
+    if b"android.permission.SYSTEM_ALERT_WINDOW" not in z.read(manifest):
+        return None
+    pattern = re.compile(r"app/src/main/(?:res/drawable(?:-nodpi)?|assets)/(?:character|pet_idle|pet_default|pet)\.(?:png|webp|gif|jpe?g)")
+    matches = {n[len(top)+1:] for n in z.namelist() if n.startswith(top + "/") and pattern.fullmatch(n[len(top)+1:])}
+    return matches.pop() if len(matches) == 1 else None
+
+
 def pet_preview(source, app, slug, version):
     """Optional native preview. Only copy declared Android images, never project HTML or scripts."""
-    spec = app.get("petPreview")
-    if not isinstance(spec, dict) or not spec.get("idle") or not is_native_android(source):
+    if not pet_metadata(app) or not is_native_android(source):
         return []
     name = f"{slug}-{version}-pet-web-preview.zip"
     if not re.fullmatch(r"[A-Za-z0-9._-]{1,160}", name):
@@ -183,6 +202,9 @@ def pet_preview(source, app, slug, version):
         images = {}
         with zipfile.ZipFile(source) as z:
             top = next(n.split("/")[0] for n in z.namelist() if n.count("/") == 1 and n.endswith("/app.json"))
+            spec = app.get("petPreview")
+            if not isinstance(spec, dict) or not spec.get("idle"):
+                spec = {"idle": default_pet_art(z, top)}
             for action in ("idle", "tap", "feed", "talk"):
                 path = spec.get(action)
                 if not isinstance(path, str) or not re.fullmatch(
