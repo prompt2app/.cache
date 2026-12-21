@@ -89,6 +89,7 @@ Used in two cases only; everything else stays a Tauri app:
   `app/src/main/res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png` and `ic_launcher_round.png`
   (48 / 72 / 96 / 144 / 192 px) and delete `mipmap-anydpi-v26/ic_launcher*.xml` and the template's
   `drawable/ic_launcher_*.xml`, so the PNGs are used. An existing project keeps its own icon.
+- Native floating desktop pets only (桌宠), new and revised: in root `app.json` maintain `"petPreview":{"idle":"app/src/main/res/drawable/pet.png"}` using the actual default pet artwork loaded by the Android app, not its launcher icon. Use the real project-relative path (PNG, GIF, WebP or JPEG, up to 2 MiB each, under module/src/main/res/drawable*, res/raw or assets). Optional `tap`, `feed` and `talk` paths are the actual corresponding reaction images only for supported actions. Keep in sync on revisions. If no matching raster artwork exists, omit the field; never invent replacement artwork, add permissions or change native behavior for the preview.
 The factory packages it with the project's own Gradle wrapper instead of Tauri:
 - Keep the project at the root of the working directory as it is: `settings.gradle(.kts)`, `gradlew`,
   `gradle/wrapper/`, its modules. Add `app.json`, `README.md`, `LICENSE` (keep the project's own license) as for any

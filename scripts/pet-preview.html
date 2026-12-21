@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Prompt2App · 桌宠模拟体验</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#142239;font:15px system-ui;color:white}main{position:relative;overflow:hidden;height:100vh;height:100dvh;max-width:520px;margin:auto;background:radial-gradient(ellipse at 15% 65%,#f6cdb9,transparent 55%),linear-gradient(145deg,#5366a1,#a9cde0 58%,#6f8fc0)}
+header,footer{position:absolute;left:16px;right:16px;text-align:center}header{top:6%;font-size:clamp(36px,10vh,76px);font-weight:300;letter-spacing:-.04em;text-shadow:0 2px 20px #26325a40}footer{bottom:max(14px,env(safe-area-inset-bottom));background:#142239db;border-radius:22px;padding:14px 12px;line-height:1.5}small{display:block;color:#e1e8fa;margin-top:4px}button{font:inherit;cursor:pointer;border:0;border-radius:24px;padding:8px 20px;margin:8px 4px 0;color:#1f3559;background:white}#pet{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);background:none;padding:0;margin:0;touch-action:none;cursor:grab;width:min(38%,30vh,170px);aspect-ratio:1}img{width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 10px 9px #24355940);animation:bob 3s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){img{animation:none}}
+</style>
+<main><header></header><button id="pet"><img alt="" draggable="false"></button><footer><strong></strong><small></small><div></div></footer></main>
+<script>
+const assets=/*ASSETS*/{};
+const lang=navigator.language.split('-')[0];
+const text=({zh:['桌宠模拟 · 拖动或点一点','仅演示互动，悬浮窗与实际效果请安装 APK 查看。','喂食','对话','素材加载失败'],ja:['シミュレーション · ドラッグまたはタップ','実際の動作やオーバーレイは APK でご確認ください。','ごはん','話す','画像を読み込めません']}[lang]||['Simulation · Drag or tap','For actual behavior and overlays, install the APK.','Feed','Talk','Image unavailable']);
+document.documentElement.lang=lang;
+const $=s=>document.querySelector(s), pet=$('#pet'), image=$('img'), stage=$('main');
+$('header').textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hour12:false});
+$('strong').textContent=text[0];$('small').textContent=text[1];pet.setAttribute('aria-label',text[0]);
+image.onerror=()=>{if(image.getAttribute('src')!==assets.idle) image.src=assets.idle;else $('strong').textContent=text[4]};
+image.src=assets.idle;
+let timer,drag,moved=false;
+function react(action){
+  clearTimeout(timer);image.src=assets[action]||assets.idle;
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches) image.animate([{transform:'scale(1)'},{transform:'scale(1.12) rotate(-8deg)'},{transform:'scale(1)'}],{duration:400});
+  timer=setTimeout(()=>image.src=assets.idle,1500);
+}
+['feed','talk'].forEach((key,i)=>{if(assets[key]){const b=document.createElement('button');b.textContent=text[i+2];b.onclick=()=>react(key);$('footer div').append(b)}});
+function place(x,y){const r=pet.offsetWidth/2;pet.style.left=Math.max(r,Math.min(stage.clientWidth-r,x))+'px';pet.style.top=Math.max(r,Math.min($('footer').offsetTop-r-6,y))+'px'}
+pet.onpointerdown=e=>{if(!e.isPrimary)return;pet.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,left:pet.offsetLeft,top:pet.offsetTop};moved=false};
+pet.onpointermove=e=>{if(!drag||!e.isPrimary)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>5)moved=true;if(moved)place(drag.left+dx,drag.top+dy)};
+pet.onlostpointercapture=()=>drag=null;
+pet.onclick=e=>{if(!moved||!e.detail)react('tap')};
+window.onresize=()=>place(pet.offsetLeft,pet.offsetTop);
+</script></html>

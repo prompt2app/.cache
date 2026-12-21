@@ -1130,6 +1130,7 @@ class Session:
             shutil.copy2(src_zip, rdir / name)
             files = [{"name": name, "kind": "source-zip", "platform": "", "size": (rdir / name).stat().st_size}]
             publish.OUT = rdir  # extract_icon writes into publish.OUT
+            files.extend(publish.pet_preview(src_zip, app, slug, version))
             icon = publish.extract_icon(rdir / name, slug, version)
             if icon:
                 files.append(icon)

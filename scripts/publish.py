@@ -171,6 +171,46 @@ def platform_outcome(platform, result):
     return "ok" if result == "success" else "failed"
 
 
+def pet_preview(source, app, slug, version):
+    """Optional native preview. Only copy declared Android images, never project HTML or scripts."""
+    spec = app.get("petPreview")
+    if not isinstance(spec, dict) or not spec.get("idle") or not is_native_android(source):
+        return []
+    name = f"{slug}-{version}-pet-web-preview.zip"
+    if not re.fullmatch(r"[A-Za-z0-9._-]{1,160}", name):
+        return []
+    try:
+        images = {}
+        with zipfile.ZipFile(source) as z:
+            top = next(n.split("/")[0] for n in z.namelist() if n.count("/") == 1 and n.endswith("/app.json"))
+            for action in ("idle", "tap", "feed", "talk"):
+                path = spec.get(action)
+                if not isinstance(path, str) or not re.fullmatch(
+                        r"[\w-]+/src/main/(?:res/(?:drawable|raw)[\w-]*|assets)/(?:[\w-]+/)*[\w-]+\.(?:png|webp|gif|jpg|jpeg)", path):
+                    continue
+                try:
+                    entry = z.getinfo(f"{top}/{path}")
+                except KeyError:
+                    continue
+                if not 0 < entry.file_size <= 2 * 1024 * 1024:
+                    continue
+                data = z.read(entry)
+                if data.startswith((b"\x89PNG\r\n\x1a\n", b"GIF87a", b"GIF89a", b"\xff\xd8\xff")) or (data[:4] == b"RIFF" and data[8:12] == b"WEBP"):
+                    images[action] = (action + Path(path).suffix, data)
+        if "idle" not in images:
+            return []
+        html = (ROOT / "scripts/pet-preview.html").read_text(encoding="utf-8")
+        html = html.replace("/*ASSETS*/{}", json.dumps({k: v[0] for k, v in images.items()}))
+        with zipfile.ZipFile(OUT / name, "w", zipfile.ZIP_DEFLATED) as out:
+            out.writestr("index.html", html)
+            for filename, data in images.values():
+                out.writestr(filename, data)
+        return [{"name": name, "kind": "web-preview", "platform": "", "size": (OUT / name).stat().st_size}]
+    except (KeyError, OSError, RuntimeError, zipfile.BadZipFile):
+        print("::warning::pet preview unavailable")
+        return []
+
+
 def collect_web_preview(slug, version):
     """Tauri apps: the front end built for the browser (artifact bin-webpreview, job webpreview). Shown in the /app/
     page's online preview only (the Worker keeps it out of the download lists); no platform status."""
@@ -249,6 +289,8 @@ def main():
 
     mode = os.environ.get("MODE", "")
     native = is_native_android(source)
+    if native:
+        files.extend(pet_preview(source, app, slug, version))
     platform_status = {}
     not_native = []
     for platform in PLATFORM_ORDER:
