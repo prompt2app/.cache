@@ -512,7 +512,14 @@ class Session:
             return True
 
         def write_supplements(items):
-            for sid, text in items:
+            for sid, text, first, last in items:
+                if first is not None:
+                    try:
+                        names = self.supplement_images(jid, first, last)
+                    except Exception:
+                        self.kill(proc)
+                        raise
+                    text += "\n" + ", ".join(names)
                 msg = SUPPLEMENT_NOTE.format(text=text)
                 if write(sid, msg):
                     self.round_supps.append(text)
@@ -639,7 +646,7 @@ class Session:
                 self.injecting = inject
             acks, self.acks = self.acks, []
             status, data = post_json(self.api(f"/api/factory/jobs/{job_id}/alive"),
-                                     {"inject": self.injecting, "delivered": acks}, timeout=15, tries=tries)
+                                     {"inject": self.injecting, "inject_images": True, "delivered": acks}, timeout=15, tries=tries)
             if status != 200:
                 self.acks = acks + self.acks  # told next time
                 return status, data
@@ -648,8 +655,38 @@ class Session:
                     if isinstance(sup, dict) and isinstance(sup.get("id"), str) and isinstance(sup.get("text"), str) \
                             and sup["id"] not in self.supp_seen and sup["text"].strip():
                         self.supp_seen.add(sup["id"])
-                        self.supp_queue.append((sup["id"], sup["text"].strip()[:10000]))
+                        self.supp_queue.append((sup["id"], sup["text"].strip()[:10000],
+                                                sup.get("first_image"), sup.get("last_image")))
             return status, data
+
+    def supplement_images(self, jid, first, last):
+        """Fetch only the new slots. Don't follow a workspace symlink or acknowledge a partial message."""
+        if type(first) is not int or type(last) is not int or not 1 <= first <= last <= 5:
+            raise ValueError("invalid image range")
+        extensions = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif"}
+        names = []
+        for n in range(first, last + 1):
+            path = f"/api/factory/jobs/{jid}/images/{n}"
+            for attempt in range(3):
+                try:
+                    req = urllib.request.Request(self.api(path), headers=sign_headers(f"GET {path}".encode()))
+                    with urllib.request.urlopen(req, timeout=15) as response:
+                        ext = extensions.get(response.headers.get_content_type())
+                        data = response.read(1_500_001)
+                        if response.status != 200 or not ext or not 0 < len(data) <= 1_500_000:
+                            raise ValueError("invalid image response")
+                    break
+                except OSError:
+                    if attempt == 2:
+                        raise RuntimeError("supplement image unavailable") from None
+                    time.sleep(1 + attempt)
+            name = f"ref-{n}.{ext}"
+            with tempfile.TemporaryDirectory(dir=self.work) as tmp:
+                picture = Path(tmp) / name
+                picture.write_bytes(data)
+                picture.replace(self.work / name)
+            names.append(name)
+        return names
 
     def take_supplements(self):
         with self.alive_lock:
