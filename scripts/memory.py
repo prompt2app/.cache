@@ -44,10 +44,10 @@ MAX_BYTES = 30 * 1024 * 1024
 # millions of tokens. After a run whose context is above COMPACT_AFTER tokens, Claude Code's /compact turns the
 # conversation into a summary of what matters, and only the part from the last compaction on is stored.
 COMPACT_AFTER = int(os.environ.get("MEMORY_COMPACT_AFTER") or 150000)
-COMPACT_PROMPT = ("/compact Write one concise handoff under 5000 tokens. Merge earlier summaries; never quote them or replay the conversation. Keep what the next change request on this app needs: what the app is for, its structure "
-                  "(files, modules, data model, build setup), decisions and conventions, what the user asked for and "
-                  "prefers, known problems and anything left unfinished. Drop file contents, build and test output and "
-                  "step-by-step tool results.")
+COMPACT_PROMPT = ("/compact 为下次修改此应用写一份可直接续做的交接，目标 800～1200 中文字；必要时可略长，不漏关键约束和未落盘信息。"
+                  "合并旧摘要，每项事实只写一次，以最新明确要求为准。保留应用用途、关键文件与模块、数据模型、构建方式、用户偏好、"
+                  "授权边界与禁令、最终决定及撤销项、未提交改动、验证结果与未验证项、阻塞和下一步。待办按每项一行写清编号、文件、参数、状态。"
+                  "已完成仅写结论，不复述对话、旧日志、源码和命令。")
 # What a stored archive may hold: the conversation, its side folder, and Claude Code's own memory notes.
 MEMBER = re.compile(r"^(?:[0-9a-f-]{36}\.jsonl|[0-9a-f-]{36}(?:/[A-Za-z0-9._-]+)+|memory(?:/[A-Za-z0-9._-]+)*)$")
 
