@@ -69,6 +69,10 @@ written in it).
 
 ```json
 {
+  "core_checks": [
+    {"status":"verified","evidence":"新增一笔支出后重新打开，记录和余额都正确"},
+    {"status":"missing","evidence":"需求明确要求的月度报表没有入口或实现"}
+  ],
   "features": 6,
   "ui": 7,
   "missing": ["需求里的按月统计没有做"],
@@ -78,6 +82,13 @@ written in it).
 }
 ```
 
+- `core_checks` is required. Cover each essential user outcome (group related ones, at most 12). For each give
+  short Chinese `evidence` stating action and observed result or the specific blocker. No secrets or personal data.
+  Use `verified` only after actually exercising the flow and checking its result, not from screenshots or code alone.
+  Use `missing` for an absent core feature, `ineffective` for demonstrated fake results or a control with no effect,
+  `wrong_logic` for a result contradicting a core rule (give expected vs actual), `unverified` if not tested or
+  blocked by environment, credentials or hardware. Never infer a defect from a test limitation or claim a mock as
+  verified. Include small gaps only in the ordinary issue lists. Keep all confirmed issues in those lists too.
 - `features` 1-10, how much of the request really works: 10 = everything asked for is there and works; 8 = all the
   main things work, small gaps; 6 = main features exist but some asked-for parts are missing or broken; 3 = the core
   of the request is not done; 1 = nothing usable.
