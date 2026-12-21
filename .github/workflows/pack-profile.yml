@@ -1,0 +1,52 @@
+name: pack-profile
+on:
+  workflow_dispatch:
+  push:
+    branches: [perf/pack-deps-20261221]
+    paths: ['.github/workflows/pack-profile.yml', 'scripts/pack-profile.sh']
+permissions: {contents: read, actions: read}
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [windows, android, native]
+    runs-on: ${{ matrix.kind == 'windows' && 'windows-latest' || 'ubuntu-24.04' }}
+    timeout-minutes: 38
+    env:
+      KIND: ${{ matrix.kind }}
+      NDK_VERSION: '27.2.12479018'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        if: matrix.kind != 'windows'
+        with: {distribution: temurin, java-version: 17}
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
+        if: matrix.kind != 'native'
+        with: {version: 10}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: matrix.kind != 'native'
+        with: {node-version: 22}
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        if: matrix.kind != 'native'
+        with:
+          toolchain: stable
+          targets: ${{ matrix.kind == 'windows' && 'x86_64-pc-windows-msvc' || 'aarch64-linux-android' }}
+      - name: Cold build and prepare dependencies
+        shell: bash
+        run: bash scripts/pack-profile.sh cold
+      - id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: deps-${{ matrix.kind }}
+          path: deps.tar.zst
+          compression-level: 0
+          retention-days: 30
+          if-no-files-found: error
+      - name: Restore and build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ steps.upload.outputs.artifact-id }}
+        run: bash scripts/pack-profile.sh warm
