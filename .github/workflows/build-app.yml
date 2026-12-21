@@ -2185,6 +2185,7 @@ jobs:
           pnpm install --no-frozen-lockfile 2>&1 | tee ../pack.log
           # NSIS only: the MSI (WiX) step cannot encode non-ASCII product names such as Chinese
           # (error LGHT0311, code page 1252); NSIS handles Unicode.
+          source ../scripts/desktop-release.sh
           pnpm tauri build --bundles nsis 2>&1 | tee -a ../pack.log
       - name: Collect installers
         if: steps.kind.outputs.native != 'true'
@@ -2249,6 +2250,7 @@ jobs:
         run: |
           node ../scripts/align-tauri.mjs  # npm @tauri-apps/* must match the Rust crates in Cargo.lock
           pnpm install --no-frozen-lockfile 2>&1 | tee ../pack.log
+          source ../scripts/desktop-release.sh
           pnpm tauri build --target universal-apple-darwin 2>&1 | tee -a ../pack.log
       - name: Collect installers
         if: steps.kind.outputs.native != 'true'
