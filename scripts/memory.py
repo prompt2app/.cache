@@ -44,10 +44,19 @@ MAX_BYTES = 30 * 1024 * 1024
 # millions of tokens. After a run whose context is above COMPACT_AFTER tokens, Claude Code's /compact turns the
 # conversation into a summary of what matters, and only the part from the last compaction on is stored.
 COMPACT_AFTER = int(os.environ.get("MEMORY_COMPACT_AFTER") or 150000)
-COMPACT_PROMPT = ("/compact 为下次修改此应用写一份可直接续做的交接，目标 800～1200 中文字；必要时可略长，不漏关键约束和未落盘信息。"
-                  "合并旧摘要，每项事实只写一次，以最新明确要求为准。保留应用用途、关键文件与模块、数据模型、构建方式、用户偏好、"
-                  "授权边界与禁令、最终决定及撤销项、未提交改动、验证结果与未验证项、阻塞和下一步。待办按每项一行写清编号、文件、参数、状态。"
-                  "已完成仅写结论，不复述对话、旧日志、源码和命令。")
+COMPACT_PROMPT = ("/compact Write one concise handoff under 5000 tokens. Merge earlier summaries; never quote them or replay the conversation. Keep what the next change request on this app needs: what the app is for, its structure "
+                  "(files, modules, data model, build setup), decisions and conventions, what the user asked for and "
+                  "prefers, known problems and anything left unfinished. Drop file contents, build and test output and "
+                  "step-by-step tool results.")
+GPT_COMPACT = Path(__file__).resolve().with_name("gpt-compact.md")
+
+
+def gpt_compact_rules(model):
+    if not str(model or "").startswith("gpt-") or not GPT_COMPACT.is_file():
+        return ""
+    return GPT_COMPACT.read_text(encoding="utf-8").strip()
+
+
 # What a stored archive may hold: the conversation, its side folder, and Claude Code's own memory notes.
 MEMBER = re.compile(r"^(?:[0-9a-f-]{36}\.jsonl|[0-9a-f-]{36}(?:/[A-Za-z0-9._-]+)+|memory(?:/[A-Za-z0-9._-]+)*)$")
 
@@ -181,7 +190,9 @@ def compact(work, model=None, env=None, timeout=120):
         for v in ("CALLBACK_SECRET", "GH_TOKEN", "GITHUB_TOKEN"):
             run_env.pop(v, None)
         model = model if model is not None else run_env.get("CLAUDE_MODEL", "")
-        cmd = ["claude", "-p", COMPACT_PROMPT, "--continue", "--dangerously-skip-permissions", "--output-format", "json"]
+        rules = gpt_compact_rules(model)
+        prompt = "/compact " + rules if rules else COMPACT_PROMPT
+        cmd = ["claude", "-p", prompt, "--continue", "--dangerously-skip-permissions", "--output-format", "json"]
         if model:
             cmd += ["--model", model]
         out = subprocess.run(cmd, cwd=work, env=run_env, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout)

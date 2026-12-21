@@ -59,7 +59,11 @@ ${run[$((i + 1))]}"); i=$((i + 1)); continue; fi
   model_args=(); [ -n "$m" ] && model_args=(--model "$m")
   # GPT / DeepSeek: ask for fewer, bigger steps (scripts/gateway-rules.md; they took ~6x Claude's steps, 2026-12-07).
   if [ "$(engine_of "$m")" = gpt ] && [ -f "$here/gateway-rules.md" ]; then
-    model_args+=(--append-system-prompt "$(cat "$here/gateway-rules.md")")
+    rules=$(cat "$here/gateway-rules.md")
+    if [[ $m == gpt-* && -f "$here/gpt-compact.md" ]]; then
+      rules+=$'\n\n'"$(cat "$here/gpt-compact.md")"
+    fi
+    model_args+=(--append-system-prompt "$rules")
   fi
   ( export CLAUDE_MODEL="$m"; source "$here/ai-env.sh"; exec claude "${run[@]}" "${model_args[@]}" ) >> "$log" 2>&1
   rc=$?

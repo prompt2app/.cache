@@ -9,6 +9,21 @@ import session
 
 
 class CompactTest(unittest.TestCase):
+    @patch('memory.context_tokens', return_value=170000)
+    @patch('memory.subprocess.run', side_effect=subprocess.TimeoutExpired('claude', 120))
+    def test_gpt_only_handoff(self, run, _):
+        for model in ('gpt-6.3-astra', 'gpt-6.2-sol', 'gemini-4-neon', 'gemini-helium',
+                      'deepseek-flash', 'claude-opus-5-5', ''):
+            with self.subTest(model=model):
+                gpt = model.startswith('gpt-')
+                self.assertEqual('800～1200' in ' '.join(session.speed_args(model)), gpt)
+                env = {'CLAUDE_MODEL': 'deepseek-flash' if gpt else 'gpt-6.2-sol'}
+                self.assertEqual(memory.compact('work', model=model, env=env), 'timeout')
+                prompt = run.call_args.args[0][2]
+                self.assertTrue(prompt.startswith('/compact '))
+                self.assertEqual('800～1200' in prompt, gpt)
+                self.assertEqual('under 5000 tokens' in prompt, not gpt)
+
     def test_windows(self):
         shell = Path(__file__).with_name('ai-env.sh')
         for custom in ('', '180000'):

@@ -170,7 +170,9 @@ GATEWAY_RULES = SCRIPTS / "gateway-rules.md"
 def speed_args(model):
     if memory.engine_of(model) != "gpt" or not GATEWAY_RULES.is_file():
         return []
-    return ["--append-system-prompt", GATEWAY_RULES.read_text(encoding="utf-8")]
+    rules = GATEWAY_RULES.read_text(encoding="utf-8").rstrip("\n")
+    extra = memory.gpt_compact_rules(model)
+    return ["--append-system-prompt", rules + "\n\n" + extra if extra else rules]
 
 
 def with_project_map(task, work):
