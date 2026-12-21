@@ -1,0 +1,84 @@
+name: mac-deps
+on:
+  workflow_dispatch:
+  push:
+    branches: [perf/desktop-build-20261221]
+    paths: ['.github/workflows/mac-deps.yml']
+permissions:
+  contents: read
+jobs:
+  seed:
+    runs-on: macos-26
+    timeout-minutes: 20
+    outputs:
+      sha: ${{ steps.pack.outputs.sha }}
+      id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with: {toolchain: stable, targets: 'aarch64-apple-darwin,x86_64-apple-darwin'}
+      - id: pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp -R templates/tauri-app app
+          mkdir app/dist
+          cp app/index.html app/dist/
+          cd app
+          source ../scripts/desktop-release.sh
+          test "${CARGO_PROFILE_RELEASE_LTO:-}" = thin
+          export MACOSX_DEPLOYMENT_TARGET=10.13
+          cd src-tauri
+          for arch in aarch64 x86_64; do
+            cargo build --locked --release --features tauri/custom-protocol --target "$arch-apple-darwin"
+          done
+          cargo clean -p app --release --target aarch64-apple-darwin --target x86_64-apple-darwin
+          test ! -e target/aarch64-apple-darwin/release/app
+          test ! -e target/x86_64-apple-darwin/release/app
+          rustc -Vv > target/seed-rustc
+          tar -cf - target | zstd -T2 -1 -o "$RUNNER_TEMP/deps.tar.zst"
+          shasum -a 256 "$RUNNER_TEMP/deps.tar.zst" | awk '{print "sha=" $1}' | tee -a "$GITHUB_OUTPUT"
+      - id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mac-deps
+          path: ${{ runner.temp }}/deps.tar.zst
+          compression-level: 0
+          retention-days: 30
+          if-no-files-found: error
+  check:
+    needs: seed
+    runs-on: macos-26
+    timeout-minutes: 20
+    permissions: {actions: read, contents: read}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with: {toolchain: stable, targets: 'aarch64-apple-darwin,x86_64-apple-darwin'}
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SEED_ID: ${{ needs.seed.outputs.id }}
+          SEED_SHA: ${{ needs.seed.outputs.sha }}
+        run: |
+          set -euo pipefail
+          cp -R templates/tauri-app app
+          mkdir app/dist
+          cp app/index.html app/dist/
+          cd app
+          source ../scripts/desktop-release.sh
+          export MACOSX_DEPLOYMENT_TARGET=10.13
+          for mode in warm cold; do
+            start=$SECONDS
+            if [[ $mode == warm ]]; then
+              bash ../scripts/restore-mac.sh "$SEED_ID" "$SEED_SHA"
+              echo "RESTORE seconds=$((SECONDS-start))"
+            fi
+            for arch in aarch64 x86_64; do
+              cargo build --manifest-path src-tauri/Cargo.toml --locked --release --features tauri/custom-protocol --target "$arch-apple-darwin" 2>&1 | tee -a "$RUNNER_TEMP/$mode.log"
+            done
+            echo "RESULT $mode seconds=$((SECONDS-start)) count=$(grep -c 'Compiling ' "$RUNNER_TEMP/$mode.log")"
+            mv src-tauri/target "$RUNNER_TEMP/$mode"
+          done
