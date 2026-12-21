@@ -1,6 +1,8 @@
 name: mac-deps
 on:
   workflow_dispatch:
+  push:
+    branches: [bench/mac12-20261221]
 permissions:
   contents: read
 jobs:
@@ -25,7 +27,7 @@ jobs:
           cd app
           source ../scripts/desktop-release.sh
           test "${CARGO_PROFILE_RELEASE_LTO:-}" = thin
-          export MACOSX_DEPLOYMENT_TARGET=10.13
+          export MACOSX_DEPLOYMENT_TARGET=12.3
           cd src-tauri
           for arch in aarch64 x86_64; do
             cargo build --locked --release --features tauri/custom-protocol --target "$arch-apple-darwin"
@@ -66,7 +68,12 @@ jobs:
           cp app/index.html app/dist/
           cd app
           source ../scripts/desktop-release.sh
-          export MACOSX_DEPLOYMENT_TARGET=10.13
+          export MACOSX_DEPLOYMENT_TARGET=12.3
+          mkdir -p helper/src
+          printf '[package]\nname = "helper"\nversion = "0.1.0"\nedition = "2021"\n' > helper/Cargo.toml
+          echo 'pub fn check() {}' > helper/src/lib.rs
+          printf '\n[target.\x27cfg(target_os = "macos")\x27.dependencies]\nhelper = { path = "../helper" }\n' >> src-tauri/Cargo.toml
+          cargo metadata --manifest-path src-tauri/Cargo.toml --format-version 1 --filter-platform aarch64-apple-darwin > /dev/null
           for mode in warm cold; do
             start=$SECONDS
             if [[ $mode == warm ]]; then
