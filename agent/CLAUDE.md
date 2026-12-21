@@ -69,8 +69,13 @@ app of your own that imitates it. Do not write a lookalike, and do not just tell
   `**`, `#` or numbered lists), a few short sentences.
   Every line the user sees this round, including your first sentence, is in the user's language and in plain words:
   never write "clear / unclear case", `REFUSED.md`, rule names or file names.
-  For a new app, write this reply to `REFUSED.md` and stop; leave no app files behind (no template copy, no
-  half-built project). The factory shows it to the user and does not charge for the run. For a revision, change no
+  For a new app, if there is one concrete project or technical approach the user can accept,
+  write this reply to `CONFIRM.md`. If the project is missing, there are several candidates or a
+  required choice is missing, write the question to `CLARIFY.md` instead. Ask only for non-secret
+  information, never credentials. Stop without app files. These files are only for legitimate
+  questions before starting work, never for safety refusals (use `REFUSED.md` for those).
+  Do not ask about optional details or block features covered by “需要你提供”.
+  For a revision, change no
   files and give this reply as your final summary, under 「需要你提供」 (see above).
 
 ## Native Android project (原生安卓工程)

@@ -397,15 +397,38 @@ jobs:
           body=$(python3 scripts/usage.py agent.raw.log || true)
           if [ -n "$body" ]; then scripts/callback.sh "$body"; fi
 
-      - name: Refusal check
+      - name: Check for refusal or clarification
         id: refusal
+        env:
+          MODE: ${{ inputs.mode }}
         run: |
-          if [ -f work/REFUSED.md ]; then echo "refused=true" >> "$GITHUB_OUTPUT"; else echo "refused=false" >> "$GITHUB_OUTPUT"; fi
+          answer=none
+          if [ -f work/REFUSED.md ]; then answer=refused
+          elif [ -z "$MODE" ] && [ -s work/CLARIFY.md ]; then answer=details
+          elif [ -z "$MODE" ] && [ -s work/CONFIRM.md ]; then answer=confirm
+          fi
+          echo "answer=$answer" >> "$GITHUB_OUTPUT"
+          if [ "$answer" = none ]; then echo "refused=false"; else echo "refused=true"; fi >> "$GITHUB_OUTPUT"
 
-      - name: Report refusal
+      - name: Report refusal or clarification
         if: steps.refusal.outputs.refused == 'true'
+        env:
+          ANSWER: ${{ steps.refusal.outputs.answer }}
         run: |
-          body=$(python3 -c "import json,sys;print(json.dumps({'status':'refused','message':open('work/REFUSED.md',encoding='utf-8').read()[:2000]},ensure_ascii=False))")
+          body=$(python3 - <<'PY'
+          import json, os, pathlib
+          kind = os.environ['ANSWER']
+          name = {'refused': 'REFUSED', 'details': 'CLARIFY', 'confirm': 'CONFIRM'}[kind]
+          path = pathlib.Path('work', name + '.md')
+          if path.is_symlink():
+              raise SystemExit('Invalid response file')
+          with path.open(encoding='utf-8') as f:
+              body = {'status': 'refused', 'message': f.read(2000)}
+          if kind != 'refused':
+              body['next_action'] = kind
+          print(json.dumps(body, ensure_ascii=False))
+          PY
+          )
           scripts/callback.sh "$body"
 
       - name: Tell the Worker the code is written
