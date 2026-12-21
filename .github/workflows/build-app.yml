@@ -2140,6 +2140,7 @@ jobs:
     needs: [generate, prepare]
     if: ${{ !cancelled() && ((needs.generate.result == 'success' && needs.generate.outputs.refused != 'true') || needs.prepare.result == 'success') && inputs.mode != 'revise' && contains(format(',{0},', inputs.platforms), ',windows,') }}
     runs-on: windows-latest
+    permissions: {contents: read, actions: read}
     timeout-minutes: 60
     env:
       SLUG: ${{ needs.generate.outputs.slug || needs.prepare.outputs.slug }}
@@ -2172,9 +2173,12 @@ jobs:
         with: { node-version: 22 }
       - uses: dtolnay/rust-toolchain@stable
         if: steps.kind.outputs.native != 'true'
-      # No Rust build cache (removed 2026-12-08): this job runs AI-written build code, which can steal the runner's
-      # cache token and plant next week's cache entry; every later app would then link the planted crates. A cache
-      # built by a trusted workflow is on branch feat/warm-cache (not merged).
+      - name: Restore verified Windows dependencies
+        if: steps.kind.outputs.native != 'true' && vars.DISABLE_PACK_SEED != '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/pack-seed.sh windows || echo '::warning::Windows seed unavailable, using cold build'
       - name: Build installers
         if: steps.kind.outputs.native != 'true'
         shell: bash
@@ -2290,6 +2294,7 @@ jobs:
     needs: [generate, prepare]
     if: ${{ !cancelled() && ((needs.generate.result == 'success' && needs.generate.outputs.refused != 'true') || needs.prepare.result == 'success') && inputs.mode != 'revise' && contains(format(',{0},', inputs.platforms), ',android,') }}
     runs-on: ubuntu-24.04
+    permissions: {contents: read, actions: read}
     timeout-minutes: 75
     env:
       SLUG: ${{ needs.generate.outputs.slug || needs.prepare.outputs.slug }}
@@ -2309,6 +2314,11 @@ jobs:
         run: |
           if [ ! -f app/src-tauri/tauri.conf.json ] && [ -f app/gradlew ] && { [ -f app/settings.gradle ] || [ -f app/settings.gradle.kts ]; }; then
             echo "native=true" >> "$GITHUB_OUTPUT"; echo "native Android project (Gradle)"
+            if [[ ! -e app/p2a-android-prebuild.sh && ! -e app/package.json && ! -e app/Cargo.toml ]] &&
+               cmp -s app/build.gradle.kts templates/android-native/build.gradle.kts &&
+               cmp -s app/settings.gradle.kts templates/android-native/settings.gradle.kts; then
+              echo "plain=true" >> "$GITHUB_OUTPUT"
+            fi
           else
             echo "native=false" >> "$GITHUB_OUTPUT"
           fi
@@ -2321,36 +2331,36 @@ jobs:
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
           test -x "$SDKM" || SDKM=$(command -v sdkmanager)
-          yes | "$SDKM" --sdk_root="$SDK" --licenses >/dev/null || true
-          "$SDKM" --sdk_root="$SDK" --install "ndk;${NDK_VERSION}" "platforms;android-35" "platforms;android-36" "build-tools;35.0.0" >/dev/null
+          packages=()
+          [[ -x "$SDK/ndk/$NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" ]] || packages+=("ndk;$NDK_VERSION")
+          for level in 35 36; do
+            [[ -s "$SDK/platforms/android-$level/android.jar" ]] || packages+=("platforms;android-$level")
+          done
+          [[ -x "$SDK/build-tools/35.0.0/aapt2" ]] || packages+=("build-tools;35.0.0")
+          if (( ${#packages[@]} )); then
+            yes | "$SDKM" --sdk_root="$SDK" --licenses >/dev/null || true
+            "$SDKM" --sdk_root="$SDK" --install "${packages[@]}" >/dev/null
+          fi
           {
             echo "ANDROID_HOME=$SDK"
             echo "ANDROID_SDK_ROOT=$SDK"
             echo "NDK_HOME=$SDK/ndk/${NDK_VERSION}"
           } >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@v4
+        if: steps.kind.outputs.plain != 'true'
         with: { version: 10 }
       - uses: actions/setup-node@v4
+        if: steps.kind.outputs.plain != 'true'
         with: { node-version: 22 }
       - uses: dtolnay/rust-toolchain@stable
+        if: steps.kind.outputs.plain != 'true'
         with: { targets: "aarch64-linux-android" }
-      # repo.maven.apache.org answers 429 to shared runner IPs. Put the Google-hosted Maven Central
-      # mirror first in every repository list (init script) and cache ~/.gradle between builds.
-      # One cache a week, not one per run: ~1.2 GB each, and per-run keys filled the repository's 10 GB and pushed out
-      # the other caches (the ppt / doc .debs). The first successful build of a week saves it; the rest restore it.
-      - name: Week for the Gradle cache
-        id: gradleweek
-        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-w${{ steps.gradleweek.outputs.week }}
-          restore-keys: gradle-${{ runner.os }}-
-      # No Rust build cache (removed 2026-12-08): this job runs AI-written build code, which can steal the runner's
-      # cache token and plant next week's cache entry; every later app would then link the planted crates. A cache
-      # built by a trusted workflow is on branch feat/warm-cache (not merged).
+      - name: Restore verified Android dependencies
+        if: vars.DISABLE_PACK_SEED != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ steps.kind.outputs.native == 'true' && 'native' || 'android' }}
+        run: bash scripts/pack-seed.sh "$KIND" || echo '::warning::Android seed unavailable, using cold build'
       - name: Gradle mirror init script
         env:
           NATIVE: ${{ steps.kind.outputs.native }}
@@ -2444,6 +2454,7 @@ jobs:
         run: |
           node ../scripts/align-tauri.mjs  # npm @tauri-apps/* must match the Rust crates in Cargo.lock
           pnpm install --no-frozen-lockfile 2>&1 | tee ../pack.log
+          source ../scripts/desktop-release.sh
           pnpm tauri android init --ci 2>&1 | tee -a ../pack.log
           # App icon: `tauri android init` fills gen/android with Tauri's default (blue/yellow) icon. The AI ran
           # `pnpm tauri icon` before gen/android existed, so its Android icons only sit in src-tauri/icons/android
