@@ -33,7 +33,11 @@ case "${CLAUDE_MODEL:-}" in
     export ANTHROPIC_DEFAULT_HAIKU_MODEL="$CLAUDE_MODEL" ANTHROPIC_DEFAULT_SONNET_MODEL="$CLAUDE_MODEL" \
       ANTHROPIC_DEFAULT_OPUS_MODEL="$CLAUDE_MODEL" ANTHROPIC_SMALL_FAST_MODEL="$CLAUDE_MODEL" \
       CLAUDE_CODE_SUBAGENT_MODEL="$CLAUDE_MODEL"
-    export CLAUDE_CODE_EFFORT_LEVEL="${GPT_EFFORT:-medium}"
+    if [ "$CLAUDE_MODEL" = gpt-6.3-astra ] && [ "${ASTRA_HIGH:-}" = true ]; then
+      export CLAUDE_CODE_EFFORT_LEVEL=high
+    else
+      export CLAUDE_CODE_EFFORT_LEVEL="${GPT_EFFORT:-medium}"
+    fi
     ;;
   gemini-*)
     if [ -z "${GPT_BASE_URL:-}" ] || [ -z "${GPT_AUTH_TOKEN:-}" ]; then
