@@ -31,6 +31,9 @@ case "$platforms" in *,h5,*) want_h5=true ;; esac
 case "$platforms" in *,weixin,*) want_weixin=true ;; esac
 
 missing() { echo "MISSING deliverable: $1" >> "$log"; exit 1; }
+# Both new apps and revisions read this file after the last repair opportunity.
+python3 -I "$here/check-app-json.py" app.json >> "$log" 2>&1 || exit 1
+
 # A native Android project (Gradle at the root, no Tauri; agent/CLAUDE.md "Native Android project"): no Tauri gates;
 # it is built here as the APK pack builds it (scripts/android-native-check.sh: ./gradlew assembleRelease in a copy).
 native=false
@@ -89,7 +92,7 @@ if [ "${ONLY_JEECG:-}" = "1" ]; then
 fi
 
 # Deliverables that the website and the publish step rely on.
-for f in app.json README.md LICENSE; do [ -f "$f" ] || missing "$f"; done
+for f in README.md LICENSE; do [ -f "$f" ] || missing "$f"; done
 if $want_tauri; then
   for f in src-tauri/tauri.conf.json src-tauri/src/lib.rs; do [ -f "$f" ] || missing "$f"; done
 fi
