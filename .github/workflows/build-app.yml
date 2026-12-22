@@ -47,6 +47,7 @@ run-name: "app ${{ inputs.job_id }}${{ inputs.mode == 'rebuild' && ' rebuild' ||
 on:
   workflow_dispatch:
     inputs:
+      check_set:   { description: "check set", required: true, type: choice, options: [C, D] }
       job_id:      { description: "job id (uuid)", required: true, type: string }
       request_b64: { description: "user request, base64 of UTF-8 text", required: true, type: string }
       platforms:   { description: "comma list of: windows,macos,android,h5,weixin", required: true, type: string, default: "windows,macos,android" }
@@ -320,6 +321,13 @@ jobs:
         continue-on-error: true
         run: timeout 120 python3 -m pip install --quiet --break-system-packages pillow
 
+      - name: Prepare isolated checks
+        env:
+          CHECK_SET: ${{ inputs.check_set }}
+          MODE: ${{ inputs.mode }}
+          PLATFORMS: ${{ inputs.platforms }}
+        run: bash scripts/check-set.sh > "$RUNNER_TEMP/check-note"
+
       - name: Claude Code builds the app
         env:
           ANTHROPIC_BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
@@ -379,6 +387,7 @@ jobs:
           if [ "$MODE" = "" ] && [ "$APP_KIND" = "" ] && [ "$CLONE" != "true" ] && [ "$PLATFORMS" = "h5" ]; then
             task="$task For this H5-only app, implement exactly the requested scope. Keep simple single-purpose tools focused: do not add unrequested dashboards, charts, extra pages or data. Use the shared theme, concise docs and the required logic tests. Run the H5 build and tests once and fix failures. Do not write browser automation, start browsers or install screenshot tools unless the user requests this or you must diagnose an actual rendering error. The platform handles screenshots separately. Finish promptly after the required checks."
           fi
+          task="$task $(<"$RUNNER_TEMP/check-note")"
           # Live progress for the page (intent, the agent's task list, recent steps, closing summary): scripts/activity.py.
           rm -f ../agent.stop; touch ../agent.raw.log
           python3 ../scripts/activity.py watch ../agent.raw.log ../agent.stop "$PWD" & watcher=$!
@@ -388,6 +397,10 @@ jobs:
           touch ../agent.stop; wait "$watcher" || true
           # The agent log is not printed or attached (2026-12-06): this repository is public and the log holds
           # the user's request and code. It stays on the runner for usage.py / memory.
+
+      - name: Record check counts
+        continue-on-error: true
+        run: python3 -I scripts/check-evidence.py agent.raw.log
 
       # AI usage so far (scripts/usage.py), before any final status: a run past the free daily count is charged by it.
       - name: Report AI usage
