@@ -89,6 +89,7 @@ jobs:
     outputs:
       refused: ${{ steps.refusal.outputs.refused }}
       slug: ${{ steps.meta.outputs.slug }}
+      native: ${{ steps.kind.outputs.native }}
     steps:
       - uses: actions/checkout@v4
       # Reserve the last five minutes of the 90-minute job for source packaging and upload.
@@ -597,6 +598,15 @@ jobs:
           SOURCE_WARN_FILES=5000 SOURCE_WARN_MB=200 SOURCE_MAX_MB=300 SOURCE_FAIL_JSON="$RUNNER_TEMP/too-big.json" \
             python3 scripts/source-size-check.py "$SLUG"
           zip -qr source.zip "$SLUG" -x '*/node_modules/*' '*/target/*' '*/.DS_Store'
+
+      # A native Android project builds only the APK: windows / macos read this and never ask for a runner.
+      # Same rule as scripts/publish.py; if the check itself fails, those jobs start and skip their steps as before.
+      - name: Project kind
+        id: kind
+        if: steps.refusal.outputs.refused != 'true'
+        run: |
+          native=$(cd scripts && python3 -c 'import publish; print(str(publish.is_native_android("../source.zip")).lower())') || native=false
+          echo "native=$native" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         if: steps.refusal.outputs.refused != 'true'
@@ -2100,6 +2110,7 @@ jobs:
     outputs:
       slug: ${{ steps.src.outputs.slug }}
       pack_changed: ${{ steps.cfg.outputs.changed }}
+      native: ${{ steps.kind.outputs.native }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -2148,6 +2159,13 @@ jobs:
             exit "$rc"
           fi
           case "$out" in *"applied: "*) echo "changed=true" >> "$GITHUB_OUTPUT" ;; esac
+      # A native Android project builds only the APK: windows / macos read this and never ask for a runner.
+      # Same rule as scripts/publish.py; if the check itself fails, those jobs start and skip their steps as before.
+      - name: Project kind
+        id: kind
+        run: |
+          native=$(cd scripts && python3 -c 'import publish; print(str(publish.is_native_android("../source.zip")).lower())') || native=false
+          echo "native=$native" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with: { name: source, path: source.zip, if-no-files-found: error, retention-days: 1 }
       - name: Report failure
@@ -2163,7 +2181,7 @@ jobs:
 
   windows:
     needs: [generate, prepare]
-    if: ${{ !cancelled() && ((needs.generate.result == 'success' && needs.generate.outputs.refused != 'true') || needs.prepare.result == 'success') && inputs.mode != 'revise' && contains(format(',{0},', inputs.platforms), ',windows,') }}
+    if: ${{ !cancelled() && ((needs.generate.result == 'success' && needs.generate.outputs.refused != 'true') || needs.prepare.result == 'success') && inputs.mode != 'revise' && contains(format(',{0},', inputs.platforms), ',windows,') && needs.generate.outputs.native != 'true' && needs.prepare.outputs.native != 'true' }}
     runs-on: windows-latest
     permissions: {contents: read, actions: read}
     timeout-minutes: 60
@@ -2248,7 +2266,7 @@ jobs:
 
   macos:
     needs: [generate, prepare]
-    if: ${{ !cancelled() && ((needs.generate.result == 'success' && needs.generate.outputs.refused != 'true') || needs.prepare.result == 'success') && inputs.mode != 'revise' && contains(format(',{0},', inputs.platforms), ',macos,') }}
+    if: ${{ !cancelled() && ((needs.generate.result == 'success' && needs.generate.outputs.refused != 'true') || needs.prepare.result == 'success') && inputs.mode != 'revise' && contains(format(',{0},', inputs.platforms), ',macos,') && needs.generate.outputs.native != 'true' && needs.prepare.outputs.native != 'true' }}
     runs-on: macos-latest
     permissions: {contents: read, actions: read}
     timeout-minutes: 60
