@@ -2215,13 +2215,28 @@ jobs:
           # NSIS only: the MSI (WiX) step cannot encode non-ASCII product names such as Chinese
           # (error LGHT0311, code page 1252); NSIS handles Unicode.
           source ../scripts/desktop-release.sh
+          touch ../windows-build-start
           pnpm tauri build --bundles nsis 2>&1 | tee -a ../pack.log
       - name: Collect installers
         if: steps.kind.outputs.native != 'true'
         shell: bash
         run: |
           mkdir -p out
-          find app/src-tauri/target -path '*/bundle/*' -name '*-setup.exe' -exec cp {} out/ \;
+          if [[ -d app/src-tauri/target ]]; then
+            find app/src-tauri/target -type f -path '*/bundle/*' -name '*-setup.exe' -size +0c -exec cp {} out/ \;
+          fi
+          if ! compgen -G 'out/*-setup.exe' >/dev/null; then
+            for zip in app/release/*-windows-portable.zip; do
+              [[ -f "$zip" && ! -L "$zip" && "$zip" -nt windows-build-start ]] || continue
+              python -I -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); sys.exit(not any(i.filename.lower().endswith(".exe") and i.file_size for i in z.infolist()))' "$zip" || continue
+              cp "$zip" out/
+              break
+            done
+            if ! compgen -G 'out/*-windows-portable.zip' >/dev/null; then
+              echo '::error::No Windows installer or fresh portable ZIP containing an executable' | tee -a pack.log
+              exit 1
+            fi
+          fi
           ls -la out
       - name: Report failure
         if: failure()

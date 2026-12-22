@@ -42,6 +42,7 @@ RULES = {
     "windows": [
         ("bin-windows", "*-setup.exe", "windows-x64-setup.exe", "windows-setup"),
         ("bin-windows", "*.msi", "windows-x64.msi", "windows-msi"),
+        ("bin-windows", "*-windows-portable.zip", "windows-portable.zip", "windows-portable"),
     ],
     "macos": [("bin-macos", "*.dmg", "macos-universal.dmg", "macos-dmg")],
     "android": [("bin-android", "*.apk", "android.apk", "android-apk")],
