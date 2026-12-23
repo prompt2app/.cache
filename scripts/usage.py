@@ -30,7 +30,9 @@ def main(path):
             continue
         found = True
         u = ev.get("usage") or {}
-        total["cost_usd"] += float(ev.get("total_cost_usd") or 0)
+        # A resumed session can echo the previous cost without any new usage.
+        if any(int(u.get(k) or 0) > 0 for k in ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")):
+            total["cost_usd"] += float(ev.get("total_cost_usd") or 0)
         total["input"] += int(u.get("input_tokens") or 0)
         total["output"] += int(u.get("output_tokens") or 0)
         total["cache_read"] += int(u.get("cache_read_input_tokens") or 0)

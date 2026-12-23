@@ -64,12 +64,15 @@ def check(path, start=0):
         elif t == "system" and ev.get("subtype") == "api_retry":
             api_texts.append(f"{ev.get('error_status', '')} {ev.get('error', '')}"[:500])
     if result is not None:
+        # Some CLIs return a successful result event even when the selected model is unavailable.
+        text = str(result.get("result") or "").strip()
+        if re.fullmatch(r"There's an issue with the selected model \([^)]+\)\. It may not exist or you may not have access to it\.", text):
+            return {"kind": "down", "detail": text[:300]}
         sub = str(result.get("subtype") or "")
         if not result.get("is_error") and sub == "success":
             return None
         if sub == "error_max_turns":
             return None  # the agent worked until the turn limit: not a service failure
-        text = str(result.get("result") or "")
         # Only a run that ENDED on an API error: retries the CLI got past (api_retry) and then failed for another
         # reason are not a service failure.
         if not text.lstrip().startswith("API Error"):

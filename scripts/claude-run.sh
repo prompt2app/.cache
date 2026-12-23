@@ -82,4 +82,4 @@ ${run[$((i + 1))]}"); i=$((i + 1)); continue; fi
   "$here/callback.sh" "$(python3 -c 'import json,sys;e=json.loads(sys.argv[2]);e["model"]=sys.argv[1];print(json.dumps({"ai_error":e},ensure_ascii=False))' "$m" "$err")" || true
 done
 echo "::error::every AI model failed"
-exit "${rc:-1}"
+exit 78  # service exhausted; a previous version on disk is not a successful revision

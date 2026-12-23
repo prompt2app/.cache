@@ -385,10 +385,13 @@ jobs:
           # Live progress for the page (intent, the agent's task list, recent steps, closing summary): scripts/activity.py.
           rm -f ../agent.stop; touch ../agent.raw.log
           python3 ../scripts/activity.py watch ../agent.raw.log ../agent.stop "$PWD" & watcher=$!
+          ai_rc=0
           ../scripts/claude-run.sh ../agent.raw.log 0 -p "$task" "${continue_args[@]}" \
             --dangerously-skip-permissions --max-turns "$max_turns" \
-            --output-format stream-json --verbose || echo "::warning::claude exited with an error; verification decides the outcome"
+            --output-format stream-json --verbose || ai_rc=$?
           touch ../agent.stop; wait "$watcher" || true
+          if [ "$ai_rc" = 78 ]; then exit 78; fi
+          if [ "$ai_rc" != 0 ]; then echo "::warning::claude exited with an error; verification decides the outcome"; fi
           # The agent log is not printed or attached (2026-12-06): this repository is public and the log holds
           # the user's request and code. It stays on the runner for usage.py / memory.
 
@@ -479,10 +482,13 @@ jobs:
           cd work
           rm -f ../agent.stop
           python3 ../scripts/activity.py watch ../agent.raw.log ../agent.stop "$PWD" & watcher=$!
+          ai_rc=0
           ../scripts/claude-run.sh ../agent.raw.log 1 -p "$(cat "$RUNNER_TEMP/repair-prompt.txt")" --continue \
             --dangerously-skip-permissions --max-turns 120 \
-            --output-format stream-json --verbose || echo "::warning::repair run exited with an error"
+            --output-format stream-json --verbose || ai_rc=$?
           touch ../agent.stop; wait "$watcher" || true
+          if [ "$ai_rc" = 78 ]; then exit 78; fi
+          if [ "$ai_rc" != 0 ]; then echo "::warning::repair run exited with an error"; fi
 
       # AI usage so far (scripts/usage.py), before any final status: a run past the free daily count is charged by it.
       - name: Report AI usage (with the repair run)
@@ -2234,7 +2240,11 @@ jobs:
           # (error LGHT0311, code page 1252); NSIS handles Unicode.
           source ../scripts/desktop-release.sh
           touch ../windows-build-start
-          pnpm tauri build --bundles nsis 2>&1 | tee -a ../pack.log
+          # Git Bash tar treats D:\... as a remote host and cannot extract ZIPs. Prefer only Windows tar,
+          # not all of System32 (which would shadow Unix utilities used by build scripts).
+          tar_bin=$(mktemp -d)
+          cp "$(cygpath -u "${SYSTEMROOT:-${SystemRoot:-C:/Windows}}")/System32/tar.exe" "$tar_bin/tar.exe"
+          PATH="$tar_bin:$PATH" pnpm tauri build --bundles nsis 2>&1 | tee -a ../pack.log
       - name: Collect installers
         if: steps.kind.outputs.native != 'true'
         shell: bash
