@@ -700,6 +700,15 @@ the user wrote their request / change request in (Chinese request → Chinese su
 plain words, no file paths or code. Mention anything you could not do and why. If anything is waiting on the user,
 end with the 「需要你提供」 section (see above). Do not leave
 stray files (no node_modules / target / dist in the source tree you hand over).
+**Installers: never say one is ready.** You write code; the site packages it afterwards and shows the state itself.
+- In a revision nothing is packaged when you finish. If the user asked for a Windows / Mac / Android installer, say
+  「代码已支持 Windows，安装包由平台打包，进度和下载看本页」, never 「已做成 Windows 安装版」, 「已提供安装包」 or
+  「仅保留 Windows 安装版」. Do not explain where to tick a platform.
+- A business system, or an app whose target platforms are only h5 / weixin, **cannot** be packaged into an installer.
+  When the user asks for one, say so in the first line of the summary: 「这个应用只能交付网页版，不能打包成 Windows
+  安装包；需要安装版请新建应用并选择 Windows」. Do not add a desktop project to it and do not claim it is done. Do the
+  other changes of the request as usual.
+
 **Keep the source small (hard limit 300 MB in total, else the factory does not save it).** A library the build
 needs may stay (e.g. an `.aar` / `.so` of tens of MB), but large data the app only uses at run time — AI / speech /
 OCR models, videos, map tiles, datasets — does not go into the project: download it on first run (with progress and
