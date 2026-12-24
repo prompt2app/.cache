@@ -5,6 +5,7 @@ Usage:
   scripts/store.py put    <tag> <file>...      store files (replacing ones of the same name)
   scripts/store.py list   <tag>                print the stored names, one per line
   scripts/store.py get    <tag> <name> <out>   download one file
+  scripts/store.py round  <tag> <name> <out>   download one file of a dev session round that is not published yet
   scripts/store.py delete <tag>                delete every file of the tag
 
 <tag> is what the release used to be called: job-<id> or jeecgfull-<id>.
@@ -161,6 +162,18 @@ def get(tag, name, out):
     return True
 
 
+def get_round(tag, name, out):
+    """A dev session round keeps its files on the site until the session ends; only then are they put in the storage."""
+    if not configured() or not NAME.match(name) or not tag.startswith("job-"):
+        return False
+    path = f"/api/factory/jobs/{tag[len('job-'):]}/files/{name}"
+    status, data = request("GET", path, f"GET {path}", None)
+    if status != 200:
+        return False
+    Path(out).write_bytes(data)
+    return True
+
+
 def delete(tag):
     if not configured():
         return False
@@ -170,7 +183,7 @@ def delete(tag):
 
 
 def main(argv):
-    if len(argv) < 3 or argv[1] not in ("put", "list", "get", "delete") or not TAG.match(argv[2]):
+    if len(argv) < 3 or argv[1] not in ("put", "list", "get", "round", "delete") or not TAG.match(argv[2]):
         log(__doc__)
         return 2
     cmd, tag = argv[1], argv[2]
@@ -184,6 +197,8 @@ def main(argv):
         return 0
     if cmd == "get":
         return 0 if len(argv) == 5 and get(tag, argv[3], argv[4]) else 1
+    if cmd == "round":
+        return 0 if len(argv) == 5 and get_round(tag, argv[3], argv[4]) else 1
     return 0 if delete(tag) else 1
 
 

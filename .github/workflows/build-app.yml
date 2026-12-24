@@ -2282,9 +2282,16 @@ jobs:
     runs-on: macos-latest
     permissions: {contents: read, actions: read}
     timeout-minutes: 60
+    # Set by the first step: a job that failed without it never got a runner (see macos-retry).
+    outputs:
+      started: ${{ steps.started.outputs.started }}
     env:
       SLUG: ${{ needs.generate.outputs.slug || needs.prepare.outputs.slug }}
-    steps:
+    steps: &macos_steps
+      - name: Got a runner
+        id: started
+        shell: bash
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
       - name: Tell the Worker macOS build started
         shell: bash
@@ -2360,6 +2367,18 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.kind.outputs.native != 'true'
         with: { name: bin-macos, path: out/*, if-no-files-found: error, retention-days: 1 }
+
+  macos-retry:
+    # GitHub drops a job after 15 minutes when it has no free macOS runner ("The job was not acquired by Runner of type
+    # hosted"). Ask once more; a build that started and failed is not repeated.
+    needs: [generate, prepare, macos]
+    if: ${{ !cancelled() && needs.macos.result == 'failure' && needs.macos.outputs.started != 'true' }}
+    runs-on: macos-latest
+    permissions: {contents: read, actions: read}
+    timeout-minutes: 60
+    env:
+      SLUG: ${{ needs.generate.outputs.slug || needs.prepare.outputs.slug }}
+    steps: *macos_steps
 
   android:
     needs: [generate, prepare]
@@ -2818,8 +2837,8 @@ jobs:
   early-macos:
     # Publishes this platform's files right away so they can be downloaded while other platforms still build.
     # A separate job: the build job runs AI-written code and must not hold a token that can write releases.
-    needs: [generate, prepare, macos]
-    if: ${{ !cancelled() && needs.macos.result == 'success' }}
+    needs: [generate, prepare, macos, macos-retry]
+    if: ${{ !cancelled() && (needs.macos.result == 'success' || needs.macos-retry.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -2898,7 +2917,7 @@ jobs:
 
   publish:
     # early-*: wait for them so they never race publish.py on creating the release.
-    needs: [generate, nocode, ppt, doc, video, prepare, windows, macos, android, sign-android, web, webpreview, early-windows, early-macos, early-android, early-web]
+    needs: [generate, nocode, ppt, doc, video, prepare, windows, macos, macos-retry, android, sign-android, web, webpreview, early-windows, early-macos, early-android, early-web]
     # !cancelled(): a run the user cancelled must not publish or send a misleading done callback.
     if: ${{ !cancelled() && ((needs.generate.result == 'success' && needs.generate.outputs.refused != 'true') || (needs.nocode.result == 'success' && needs.nocode.outputs.refused != 'true') || (needs.ppt.result == 'success' && needs.ppt.outputs.refused != 'true') || (needs.doc.result == 'success' && needs.doc.outputs.refused != 'true') || (needs.video.result == 'success' && needs.video.outputs.refused != 'true') || needs.prepare.result == 'success') }}
     runs-on: ubuntu-24.04
@@ -2912,7 +2931,7 @@ jobs:
       MODE: ${{ inputs.mode }}
       PACK_CHANGED: ${{ needs.prepare.outputs.pack_changed }}
       WINDOWS_RESULT: ${{ needs.windows.result }}
-      MACOS_RESULT: ${{ needs.macos.result }}
+      MACOS_RESULT: ${{ needs.macos-retry.result != 'skipped' && needs.macos-retry.result || needs.macos.result }}
       # The APK is only usable once signed: a failed or cancelled signing counts as the platform's result.
       ANDROID_RESULT: ${{ needs.android.result == 'success' && needs.sign-android.result || needs.android.result }}
       WEB_RESULT: ${{ needs.web.result }}
