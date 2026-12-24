@@ -78,7 +78,8 @@ written in it).
   "missing": ["需求里的按月统计没有做"],
   "ui_issues": ["列表为空时只有空白，没有提示"],
   "stable_issues": ["点「导出」后控制台报 TypeError，没有导出文件"],
-  "summary": "记账和分类能用，统计和导出没做完"
+  "summary": "记账和分类能用，统计和导出没做完",
+  "user_tips": ["可以补上按月统计，方便看每月花销", "可以让「导出」生成文件并能下载"]
 }
 ```
 
@@ -99,4 +100,10 @@ written in it).
   most important first; `[]` when there is nothing. `stable_issues` only for things that are broken when used
   (errors, dead buttons, blank pages), not for missing features.
 - `summary`: one Chinese sentence.
+- `user_tips`: at most 3 short Chinese suggestions that the platform **sends to the person who asked for the app**, and
+  that they can send back as a change request. Only about problems you actually confirmed (`core_checks` marked
+  `missing` / `ineffective` / `wrong_logic`, or `stable_issues`), the most useful first; never about `unverified` items.
+  Word each as a gentle suggestion of how it could be better ("可以让两个标签分别设置颜色"), not as what is broken (no
+  "错误", "失败", "没做", "无效"). Plain user words, at most 40 Chinese characters each; no mention of testing,
+  previews, source code, scores or the platform, and no links. `[]` when nothing is confirmed.
 - Judge the app, not the request: a vague request well interpreted can score 10.
