@@ -279,6 +279,12 @@ def upload_file(origin, job_id, path, tries=4):
 # ---------------------------------------------------------------- helpers
 
 
+def request_model(model):
+    """The name the gateway is asked for: it picks Neon's thinking level by suffix (scripts/ai-env.sh). Dev-session
+    rounds are 修改, so high."""
+    return "gemini-4-neon-high" if model == "gemini-4-neon" else model
+
+
 def child_env(extra=None, ai=False, model=None):
     """Environment for child processes. AI-written code (Claude Code, npm scripts) never sees CALLBACK_SECRET.
     model: the Claude Code run's model; DeepSeek uses its own API, GPT and Gemini use the gateway (as
@@ -304,7 +310,7 @@ def child_env(extra=None, ai=False, model=None):
         env.pop("ANTHROPIC_API_KEY", None)
         for v in ("ANTHROPIC_DEFAULT_HAIKU_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL",
                   "ANTHROPIC_SMALL_FAST_MODEL", "CLAUDE_CODE_SUBAGENT_MODEL"):
-            env[v] = model
+            env[v] = request_model(model)
     if ai and str(model or "").startswith("gpt-"):
         env["CLAUDE_CODE_EFFORT_LEVEL"] = GPT_EFFORT
     elif ai and model == "gemini-4-neon":
@@ -859,7 +865,7 @@ class Session:
     def compact_memory(self):
         """/compact a long conversation before it is stored and continued (scripts/memory.py compact)."""
         model = self.round_model or self.model
-        log(f"memory: {memory.compact(str(self.work), model, env=child_env(ai=True, model=model))}")
+        log(f"memory: {memory.compact(str(self.work), request_model(model), env=child_env(ai=True, model=model))}")
 
     def save_memory(self, jid):
         try:
@@ -944,7 +950,7 @@ class Session:
         if self.claude_runs > 0:
             cmd.append("--continue")
         if model:
-            cmd += ["--model", model]
+            cmd += ["--model", request_model(model)]
         cmd += speed_args(model)
         cmd += ["--dangerously-skip-permissions", "--max-turns", str(REVISE_MAX_TURNS) if watch_activity else "120",
                 "--output-format", "stream-json", "--verbose"]

@@ -41,7 +41,9 @@ class CompactTest(unittest.TestCase):
             }, clear=True):
                 dev = session.child_env(ai=True, model=model)
                 result = subprocess.check_output(['bash', '-c', 'source "$1"; printf "%s %s %s" "$CLAUDE_CODE_AUTO_COMPACT_WINDOW" "$ANTHROPIC_BASE_URL" "$ANTHROPIC_DEFAULT_SONNET_MODEL"', 'test', str(shell)], text=True)
-                self.assertEqual(result, f"500000 {dev['ANTHROPIC_BASE_URL']} {model}")
+                asked = 'gemini-4-neon-high' if model == 'gemini-4-neon' else model  # the gateway's tier suffix
+                self.assertEqual(result, f"500000 {dev['ANTHROPIC_BASE_URL']} {asked}")
+                self.assertEqual(dev['ANTHROPIC_DEFAULT_SONNET_MODEL'], asked)
                 self.assertEqual(dev['CLAUDE_CODE_AUTO_COMPACT_WINDOW'], '500000')
 
     @patch('memory.subprocess.run')

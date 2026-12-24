@@ -65,7 +65,9 @@ ${run[$((i + 1))]}"); i=$((i + 1)); continue; fi
     fi
     model_args+=(--append-system-prompt "$rules")
   fi
-  ( export CLAUDE_MODEL="$m"; source "$here/ai-env.sh"; exec claude "${run[@]}" "${model_args[@]}" ) >> "$log" 2>&1
+  # ai-env.sh may rename the model for the request (gemini-4-neon -> -high / -xhigh); $m stays the job's name.
+  ( export CLAUDE_MODEL="$m"; source "$here/ai-env.sh"; [ -n "$m" ] && model_args[1]="$CLAUDE_MODEL"
+    exec claude "${run[@]}" "${model_args[@]}" ) >> "$log" 2>&1
   rc=$?
   err="$(python3 "$here/ai_error.py" "$log" "$start" 2>/dev/null || true)"
   if [ -z "$err" ]; then

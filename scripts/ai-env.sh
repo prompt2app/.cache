@@ -46,9 +46,6 @@ case "${CLAUDE_MODEL:-}" in
     export ANTHROPIC_BASE_URL="${GPT_BASE_URL:-}"
     export ANTHROPIC_AUTH_TOKEN="${GPT_AUTH_TOKEN:-}"
     unset ANTHROPIC_API_KEY
-    export ANTHROPIC_DEFAULT_HAIKU_MODEL="$CLAUDE_MODEL" ANTHROPIC_DEFAULT_SONNET_MODEL="$CLAUDE_MODEL" \
-      ANTHROPIC_DEFAULT_OPUS_MODEL="$CLAUDE_MODEL" ANTHROPIC_SMALL_FAST_MODEL="$CLAUDE_MODEL" \
-      CLAUDE_CODE_SUBAGENT_MODEL="$CLAUDE_MODEL"
     if [ "$CLAUDE_MODEL" = gemini-4-neon ]; then
       # New apps think harder than 修改 (site owner, 2026-12-23). build-app.yml sets NEW_APP.
       if [ "${NEW_APP:-}" = true ]; then
@@ -56,9 +53,15 @@ case "${CLAUDE_MODEL:-}" in
       else
         export CLAUDE_CODE_EFFORT_LEVEL=high
       fi
+      # The gateway picks the thinking level by the model name's suffix, not by the request's effort (a plain
+      # gemini-4-neon is mapped to -medium there). claude-run.sh passes this name as --model.
+      export CLAUDE_MODEL="$CLAUDE_MODEL-$CLAUDE_CODE_EFFORT_LEVEL"
     else
       unset CLAUDE_CODE_EFFORT_LEVEL
     fi
+    export ANTHROPIC_DEFAULT_HAIKU_MODEL="$CLAUDE_MODEL" ANTHROPIC_DEFAULT_SONNET_MODEL="$CLAUDE_MODEL" \
+      ANTHROPIC_DEFAULT_OPUS_MODEL="$CLAUDE_MODEL" ANTHROPIC_SMALL_FAST_MODEL="$CLAUDE_MODEL" \
+      CLAUDE_CODE_SUBAGENT_MODEL="$CLAUDE_MODEL"
     ;;
   *)
     unset CLAUDE_CODE_EFFORT_LEVEL
