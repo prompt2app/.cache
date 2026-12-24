@@ -307,6 +307,8 @@ def child_env(extra=None, ai=False, model=None):
             env[v] = model
     if ai and str(model or "").startswith("gpt-"):
         env["CLAUDE_CODE_EFFORT_LEVEL"] = GPT_EFFORT
+    elif ai and model == "gemini-4-neon":
+        env["CLAUDE_CODE_EFFORT_LEVEL"] = "high"
     else:
         env.pop("CLAUDE_CODE_EFFORT_LEVEL", None)
     for v in ("ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY"):
