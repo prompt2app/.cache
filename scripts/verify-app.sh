@@ -50,6 +50,7 @@ if [ "${ONLY_JEECG:-}" = "1" ]; then
   # A dev session round already runs `pnpm build` (scripts/session.py). An install that fails for the network is
   # the factory's trouble (a warning); a package that does not exist is the code's.
   if $want_tauri && [ -f package.json ] && node -e 'process.exit(require("./package.json").scripts?.build ? 0 : 1)' 2>/dev/null; then
+    node "$here/fix-lockfile.mjs"
     inst=""; ok_inst=false
     for i in 1 2; do
       inst=$(pnpm install --no-frozen-lockfile 2>&1) && { ok_inst=true; break; }

@@ -116,6 +116,7 @@ jobs:
             rm -rf ws/app/uniapp/node_modules ws/app/uniapp/dist
           else
             cp -R ws/app "$RUNNER_TEMP/build"
+            node scripts/fix-lockfile.mjs "$RUNNER_TEMP/build"
             (cd "$RUNNER_TEMP/build" && pnpm install --no-frozen-lockfile)
             bash scripts/web-preview.sh "$RUNNER_TEMP/build" app "$RUNNER_TEMP/wp.zip"
             mkdir -p "$RUNNER_TEMP/site" && unzip -q "$RUNNER_TEMP/wp.zip" -d "$RUNNER_TEMP/site"

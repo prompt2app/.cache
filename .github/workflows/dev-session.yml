@@ -121,7 +121,7 @@ jobs:
         run: |
           retry() { for i in 1 2 3; do "$@" && return 0; echo "attempt $i failed: $*"; sleep $((i * 10)); done; return 1; }
           if [ -f work/uniapp/package.json ]; then (cd work/uniapp && retry npm install --no-audit --no-fund); fi
-          if [ -f work/package.json ]; then (cd work && retry pnpm install --no-frozen-lockfile); fi
+          if [ -f work/package.json ]; then (cd work && node "$FACTORY/scripts/fix-lockfile.mjs" && retry pnpm install --no-frozen-lockfile); fi
           # Pillow for the AI's pictures (resize generated images, draw an icon when generation fails).
           timeout 120 python3 -m pip install --quiet --break-system-packages pillow || echo "::warning::pillow not installed"
 
