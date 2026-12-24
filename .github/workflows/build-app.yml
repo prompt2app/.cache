@@ -75,6 +75,7 @@ env:
   MODEL_INPUT: ${{ inputs.model }}
   DEFAULT_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-sonnet-5-5' }}
   GPT_EFFORT: ${{ vars.GPT_EFFORT }}
+  NEW_APP: ${{ !inputs.mode }}
   ASTRA_HIGH: ${{ inputs.astra_high && !inputs.mode && (!inputs.app_kind || inputs.app_kind == 'business') }}
   CALLBACK_URL: ${{ inputs.callback_url }}
   CALLBACK_SECRET: ${{ secrets.CALLBACK_SECRET }}

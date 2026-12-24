@@ -50,7 +50,12 @@ case "${CLAUDE_MODEL:-}" in
       ANTHROPIC_DEFAULT_OPUS_MODEL="$CLAUDE_MODEL" ANTHROPIC_SMALL_FAST_MODEL="$CLAUDE_MODEL" \
       CLAUDE_CODE_SUBAGENT_MODEL="$CLAUDE_MODEL"
     if [ "$CLAUDE_MODEL" = gemini-4-neon ]; then
-      export CLAUDE_CODE_EFFORT_LEVEL=high
+      # New apps think harder than 修改 (site owner, 2026-12-23). build-app.yml sets NEW_APP.
+      if [ "${NEW_APP:-}" = true ]; then
+        export CLAUDE_CODE_EFFORT_LEVEL=xhigh
+      else
+        export CLAUDE_CODE_EFFORT_LEVEL=high
+      fi
     else
       unset CLAUDE_CODE_EFFORT_LEVEL
     fi
