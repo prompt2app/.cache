@@ -53,7 +53,7 @@ on:
       image_count: { description: "number of private uploads (reference images + requirement documents) to fetch from the Worker (0-5; 0-12 for app_kind video)", required: false, type: string, default: "0" }
       callback_url: { description: "Worker callback URL for this job", required: true, type: string }
       model:       { description: "optional: claude-sonnet-5-5 (default), claude-opus-5-5, gpt-6.2-sol, gpt-6.2-astra, gpt-6.3-astra, deepseek-flash, deepseek-v4-pro, gemini-helium or gemini-4-neon", required: false, type: string, default: "" }
-      astra_high:  { description: "Use high effort for Astra on this generation", required: false, type: boolean, default: false }
+      astra_high:  { description: "Use high effort for Astra on this generation or revise", required: false, type: boolean, default: false }
       mode:        { description: "empty = generate with AI; rebuild = recompile the source already in release job-<id>; revise = change the app of parent_id", required: false, type: string, default: "" }
       parent_id:   { description: "revise: job id (uuid) whose release holds the source to start from", required: false, type: string, default: "" }
       version:     { description: "revise: version to give the app (e.g. 1.1.0)", required: false, type: string, default: "" }
@@ -76,7 +76,7 @@ env:
   DEFAULT_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-sonnet-5-5' }}
   GPT_EFFORT: ${{ vars.GPT_EFFORT }}
   NEW_APP: ${{ !inputs.mode }}
-  ASTRA_HIGH: ${{ inputs.astra_high && !inputs.mode && (!inputs.app_kind || inputs.app_kind == 'business') }}
+  ASTRA_HIGH: ${{ inputs.astra_high && (!inputs.mode || inputs.mode == 'revise') && (!inputs.app_kind || inputs.app_kind == 'business') }}
   CALLBACK_URL: ${{ inputs.callback_url }}
   CALLBACK_SECRET: ${{ secrets.CALLBACK_SECRET }}
   # 生成图片 for the AI (app icon, illustrations, PPT pictures): signed call to the Worker, which holds the key.

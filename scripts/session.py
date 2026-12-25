@@ -285,10 +285,11 @@ def request_model(model):
     return "gemini-4-neon-high" if model == "gemini-4-neon" else model
 
 
-def child_env(extra=None, ai=False, model=None):
+def child_env(extra=None, ai=False, model=None, high=False):
     """Environment for child processes. AI-written code (Claude Code, npm scripts) never sees CALLBACK_SECRET.
     model: the Claude Code run's model; DeepSeek uses its own API, GPT and Gemini use the gateway (as
-    scripts/ai-env.sh does in build-app.yml). GPT_* themselves never reach a child."""
+    scripts/ai-env.sh does in build-app.yml). GPT_* themselves never reach a child.
+    high: the Worker asked for high effort on this round (Astra only, as ASTRA_HIGH in build-app.yml)."""
     env = dict(os.environ)
     gpt_url, gpt_token = env.pop("GPT_BASE_URL", ""), env.pop("GPT_AUTH_TOKEN", "")
     ds_key = env.pop("DEEPSEEK_API_KEY", "")
@@ -312,7 +313,7 @@ def child_env(extra=None, ai=False, model=None):
                   "ANTHROPIC_SMALL_FAST_MODEL", "CLAUDE_CODE_SUBAGENT_MODEL"):
             env[v] = request_model(model)
     if ai and str(model or "").startswith("gpt-"):
-        env["CLAUDE_CODE_EFFORT_LEVEL"] = GPT_EFFORT
+        env["CLAUDE_CODE_EFFORT_LEVEL"] = "high" if high and model == "gpt-6.3-astra" else GPT_EFFORT
     elif ai and model == "gemini-4-neon":
         env["CLAUDE_CODE_EFFORT_LEVEL"] = "high"
     else:
@@ -787,6 +788,7 @@ class Session:
         # The Worker may move a round up to Opus (the app failed twice, or a hard request): allow-list as in the workflows.
         picked = str(job.get("model") or "")
         self.round_model = picked if picked in ALLOWED_MODELS else ""
+        self.round_high = job.get("astra_high") is True
         fb = job.get("fallback_models") if isinstance(job.get("fallback_models"), list) else []
         self.round_fallbacks = [m for m in fb if m in ALLOWED_MODELS and m != self.round_model][:3]
         if self.round_model in self.failed_models and self.round_fallbacks:
@@ -954,7 +956,8 @@ class Session:
         cmd += speed_args(model)
         cmd += ["--dangerously-skip-permissions", "--max-turns", str(REVISE_MAX_TURNS) if watch_activity else "120",
                 "--output-format", "stream-json", "--verbose"]
-        env = child_env({"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", **self.gen_image_env()}, ai=True, model=model)
+        env = child_env({"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", **self.gen_image_env()}, ai=True, model=model,
+                        high=getattr(self, "round_high", False))
         stopfile = raw_log.parent / "agent.stop"
         stopfile.unlink(missing_ok=True)
         raw_log.touch()
