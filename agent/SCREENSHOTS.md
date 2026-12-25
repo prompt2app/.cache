@@ -61,7 +61,11 @@ written in it).
    half-loaded page, a button or link that does nothing, a control that stays disabled when it should work, data that
    does not save. The rule above still holds (retake or drop a bad screenshot), but a problem you hit must go into the
    review, not just disappear with the screenshot. Problems caused only by this test setup (the missing Tauri Rust
-   side, no network to outside services) are not the app's fault: leave them out. Installers (APK, exe, dmg, ipa)
+   side, no network to outside services) are not the app's fault: leave them out. The same goes for a
+   system whose back end is not running here: failed API calls, a login or save that needs the server, and data that
+   does not persist are never `stable_issues` or `missing`, and never lower `features` or `ui`; mark those outcomes
+   `unverified` in `core_checks` (a flow that only worked against your `page.route` answers is `unverified` too).
+   Report only what the pages themselves or the source clearly get wrong, such as a module with no page and no API. Installers (APK, exe, dmg, ipa)
    and signing are not this run's job: the platform builds them in a separate pack step the user starts later, so a
    request for "an APK" / "安装包" is met when the app itself works; never list a missing installer, a missing build
    or signing step, or "only build instructions" in `missing`, and never lower `features` for it.
