@@ -385,8 +385,21 @@ Deliver the front end, the backend and the database together:
 - If the user names another backend language, framework or database (Python, Spring Boot, Go, PostgreSQL…), use
   that instead, as in the section above (same depth: auth, roles, CRUD, transactions, tests, Dockerfile). If they name **JeecgBoot**, the JeecgBoot rules above replace this section's front end, backend, database
   and docker-compose: the system is a JeecgBoot module (back end + jeecgboot-vue3 pages + SQL), uni-app only a demo.
+- **Mobile clients, only when `Target platforms` lists them** (`h5` alone = the website only, no
+  `src-tauri/`). They are clients of the same backend: same accounts, roles, API paths and wording. This also
+  holds when the user names another backend, JeecgBoot included.
+  - `android`: a Tauri project at the repository root (Part A), laid out for a phone (bottom navigation, lists and
+    cards instead of wide tables). Cover what people do away from the desk (待办, 审批, 查询, 录入, 扫码 / 拍照 where the
+    request needs it, key figures); heavy set-up screens may stay on the PC website, say so in the README. Send API
+    requests from Rust, not `fetch`: the server address is the user's own, so CORS and the CSP must not get in the way.
+  - `weixin`: the mini-program output of `uniapp/`, the same mobile scope. Pages that only make sense on a PC are left
+    out of the mini-program with conditional compilation. The docs say the server must be HTTPS and on the
+    mini-program's allowed domain list.
+  - Both have a 服务器地址 setting reachable from the login page, kept on the device, with a connection test. With no
+    address they run in 演示模式 on the same sample data as the website, with the small banner; once an address is set,
+    never fall back to sample data on an error, show the error.
 - `docs/` (see "Project documentation") must cover the API list, the tables, the roles, local development with and
-  without Docker, and production deployment.
+  without Docker, and production deployment (and how each mobile client is pointed at the server).
 
 ## Project documentation (every app, new or revised)
 The source zip goes to people who will develop, host and hand over the app. Besides `README.md`, always ship a
@@ -704,7 +717,8 @@ stray files (no node_modules / target / dist in the source tree you hand over).
 - In a revision nothing is packaged when you finish. If the user asked for a Windows / Mac / Android installer, say
   「代码已支持 Windows，安装包由平台打包，进度和下载看本页」, never 「已做成 Windows 安装版」, 「已提供安装包」 or
   「仅保留 Windows 安装版」. Do not explain where to tick a platform.
-- A business system, or an app whose target platforms are only h5 / weixin, **cannot** be packaged into an installer.
+- An app without a root `src-tauri/` (most business systems, and apps whose target platforms are only h5 / weixin)
+  **cannot** be packaged into an installer.
   When the user asks for one, say so in the first line of the summary: 「这个应用只能交付网页版，不能打包成 Windows
   安装包；需要安装版请新建应用并选择 Windows」. Do not add a desktop project to it and do not claim it is done. Do the
   other changes of the request as usual.
