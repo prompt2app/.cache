@@ -331,6 +331,10 @@ platform cannot do it, and never just write in the README how it could be done: 
   factory fills it in when it packs the app for an owner who has a server. An address the user saved on the device wins
   over it; with a default address the app starts connected, not in demo mode. Without a server address it keeps working on
   local data, so the online preview still works. Say this in the README and in `docs/DEPLOYMENT.md`.
+- **Reuse one HTTP client** in an app that talks to a server (Rust `reqwest`: one `Client` in a `std::sync::OnceLock` or Tauri state, never
+  `Client::builder()` inside a command; keep `pool_idle_timeout` around 90 s and `tcp_keepalive` 30 s). The server is often 100 ms away and a new
+  connection costs three to four round trips, so a client per request adds about half a second to every tap. A read (GET) that fails to
+  connect or on a dropped idle connection may be retried once; a write must not be sent twice.
 - Write the backend so it compiles and runs with its usual tools, with its schema SQL, configuration example and
   start instructions (see "Project documentation"). You cannot run it here; if its build tool is available
   (`mvn`, `node`, `python3 -m py_compile`), a quick compile / syntax check is welcome (not for a revision, see
