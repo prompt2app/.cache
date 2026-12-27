@@ -325,7 +325,11 @@ platform cannot do it, and never just write in the README how it could be done: 
 - Before you finish, check: the files in `server/` are in the language the request names, and README / docs say
   that language. A Node `server/` for a request that says Python (or the other way round) is a failed delivery.
 - The front end talks to the backend through one data module (e.g. `uniapp/src/api/` or the existing store): a
-  setting for the server address (and token if the backend needs one). Without a server address it keeps working on
+  setting for the server address (and token if the backend needs one). A Tauri app (`src/` + `src-tauri/`) takes its
+  **default server address** from `import.meta.env.VITE_SERVER_URL` (exactly this name, read in `src/`, declared in
+  `src/vite-env.d.ts`; unset = `""`): the origin only, like `https://shop.example.com`, the code adds the API path. The
+  factory fills it in when it packs the app for an owner who has a server. An address the user saved on the device wins
+  over it; with a default address the app starts connected, not in demo mode. Without a server address it keeps working on
   local data, so the online preview still works. Say this in the README and in `docs/DEPLOYMENT.md`.
 - Write the backend so it compiles and runs with its usual tools, with its schema SQL, configuration example and
   start instructions (see "Project documentation"). You cannot run it here; if its build tool is available
@@ -395,8 +399,9 @@ Deliver the front end, the backend and the database together:
   - `weixin`: the mini-program output of `uniapp/`, the same mobile scope. Pages that only make sense on a PC are left
     out of the mini-program with conditional compilation. The docs say the server must be HTTPS and on the
     mini-program's allowed domain list.
-  - Both have a 服务器地址 setting reachable from the login page, kept on the device, with a connection test. With no
-    address they run in 演示模式 on the same sample data as the website, with the small banner; once an address is set,
+  - Both have a 服务器地址 setting reachable from the login page, kept on the device, with a connection test. The Android
+    app's default address is `import.meta.env.VITE_SERVER_URL` (required, see the default server address rule above;
+    never a hard-coded constant). With no address they run in 演示模式 on the same sample data as the website, with the small banner; once an address is set,
     never fall back to sample data on an error, show the error.
 - `docs/` (see "Project documentation") must cover the API list, the tables, the roles, local development with and
   without Docker, and production deployment (and how each mobile client is pointed at the server).
