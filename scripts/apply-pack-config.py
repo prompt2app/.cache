@@ -3,7 +3,7 @@
 
 Usage:  apply-pack-config.py <source.zip> <slug> <config.json> [<icon image>]
 
-config.json: {"name": "...", "icon": true}   (each key optional)
+config.json: {"name": "...", "icon": true, "server_url": "https://..."}   (each key optional)
   name  the app's display name: tauri.conf.json productName (installer, window list, Android launcher label) and
         app.json name (what the site shows).
   icon  the picture becomes app-icon.png and every icon is generated from it (`tauri icon` for Tauri, or Pillow
@@ -12,6 +12,8 @@ config.json: {"name": "...", "icon": true}   (each key optional)
         shrink it into the middle and leave a ring of plain background colour on the launcher), and the
         adaptive background colour is taken from the picture's border. A picture with transparency keeps the
         tauri icon layout on a white background.
+  server_url  the app's own server: written to .env.production for the VITE_ variable(s) the front end already reads
+        its default server address from, so users do not have to type it in. Nothing in the code is changed.
 
 The zip is rewritten in place (same top folder). Prints one line per change; exits non-zero when nothing could
 be applied, so the pack stops instead of shipping the old icon/name the user asked to change.
@@ -308,6 +310,32 @@ def apply_name(root, name):
     return done
 
 
+SERVER_VAR = re.compile(r"\bimport\.meta\.env\.(VITE_\w*(?:PLATFORM|SERVER|API)\w*(?:URL|BASE|HOST|ORIGIN))\b")
+
+
+def apply_server_url(root, url):
+    """Sets the default server address of a Tauri app's front end (the folder that has package.json and src/)."""
+    if not os.path.isfile(os.path.join(root, "src-tauri", "tauri.conf.json")):
+        print("::error::no-server-setting: not a Tauri project")
+        return False
+    names = set()
+    for dirpath, dirs, files in os.walk(os.path.join(root, "src")):
+        dirs[:] = [d for d in dirs if d != "node_modules"]
+        for f in files:
+            if f.endswith((".ts", ".js", ".vue", ".tsx", ".jsx")):
+                names.update(SERVER_VAR.findall(open(os.path.join(dirpath, f), encoding="utf-8", errors="replace").read()))
+    if not names:
+        print("::error::no-server-setting: the front end reads no VITE_ server address")
+        return False
+    path = os.path.join(root, ".env.production")
+    lines = open(path, encoding="utf-8").read().splitlines() if os.path.isfile(path) else []
+    lines = [line for line in lines if line.split("=", 1)[0].strip() not in names]
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines + [f"{n}={url}" for n in sorted(names)]) + "\n")
+    print(f"server_url: {', '.join(sorted(names))}")
+    return True
+
+
 def main():
     if len(sys.argv) < 4:
         print(__doc__)
@@ -319,12 +347,16 @@ def main():
     if name and (len(name) > 30 or re.search(r"[\x00-\x1f<>\"\\]", name)):
         print("::error::app name rejected")
         return 1
+    server_url = str(cfg.get("server_url") or "").strip()
+    if server_url and not re.fullmatch(r"https://[a-z0-9-]+(\.[a-z0-9-]+)+(:\d{1,5})?", server_url):
+        print("::error::server_url rejected")
+        return 1
     want_icon = bool(cfg.get("icon"))
     if want_icon and not (picture and os.path.isfile(picture)):
         print("::error::icon requested but the picture was not downloaded")
         return 1
 
-    if not name and not want_icon:
+    if not name and not want_icon and not server_url:
         print("nothing to apply")
         return 0
     work = tempfile.mkdtemp()
@@ -355,7 +387,9 @@ def main():
             except BadImageError as e:
                 print(f"::error::bad-image: {e}")
                 return 1
-        if (name and "name" not in changed) or (want_icon and "icon" not in changed):
+        if server_url and apply_server_url(root, server_url):
+            changed.append("server_url")
+        if (name and "name" not in changed) or (want_icon and "icon" not in changed) or (server_url and "server_url" not in changed):
             print("::error::could not apply every setting")
             return 1
         out = zip_path + ".new"

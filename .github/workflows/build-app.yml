@@ -2146,7 +2146,7 @@ jobs:
           req=$(printf '%s' "$REQUEST_B64" | base64 -d 2>/dev/null | head -c 4000 || true)
           case "$req" in "#p2a-pack-config "*) ;; *) echo "no pack settings"; exit 0 ;; esac
           printf '%s' "${req#\#p2a-pack-config }" > "$RUNNER_TEMP/pack-config.json"
-          scripts/callback.sh '{"status":"building","message":"正在换上新的应用图标。"}'
+          scripts/callback.sh '{"status":"building","message":"正在应用打包设置。"}'
           pic=""
           if [ "${IMAGE_COUNT:-0}" != "0" ]; then
             scripts/fetch-images.sh "$RUNNER_TEMP/pack-icon"
@@ -2160,6 +2160,7 @@ jobs:
             reason="新的应用图标没能换上，这次没有打包。请稍后重试，或换一张 PNG / JPG 图片。"
             case "$out" in
               *"bad-image:"*) reason="新的应用图标没能换上（图片打不开或格式不对），这次没有打包。请换一张 PNG 或 JPG 图片再试。" ;;
+              *"no-server-setting:"*) reason="这个应用没有可以预设的服务器地址，这次没有打包。" ;;
               *"unsupported-project:"*) reason="这个项目的工程结构暂不支持在打包时直接换图标，这次没有打包。请去掉新图标后再打包，或通过「修改」让 AI 换图标。" ;;
             esac
             echo "reason=$reason" >> "$GITHUB_OUTPUT"
