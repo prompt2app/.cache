@@ -180,7 +180,11 @@ class State:
             except ValueError:
                 continue
             if ev.get("type") == "result" and isinstance(ev.get("result"), str):
-                self.result = ev["result"]
+                # A background command that ends after the closing summary wakes the agent for one more short remark
+                # ("the preview server has stopped"): the summary stays.
+                new = ev["result"].strip()
+                if not (len(self.result) >= 200 and len(new) < len(self.result) / 3):
+                    self.result = ev["result"]
             if ev.get("type") != "assistant":
                 continue
             for c in (ev.get("message") or {}).get("content") or []:
