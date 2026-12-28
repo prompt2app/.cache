@@ -100,6 +100,13 @@ written in it).
 - `ui` 1-10, how it looks and reads for this kind of app at this viewport: 10 = polished, clear, consistent;
   7 = clean and usable with small flaws; 5 = plain or cluttered, awkward spacing, mixed styles; 3 = broken layout,
   overlapping or cut-off content, unreadable; 1 = blank or unusable.
+- **A request to be like a named product** (「像 X 那样」, 「仿照 X」, 「参考 X 的核心体验」, "a clone of X") is a requirement
+  of its own: always give the likeness its own `core_checks` entry. When the request holds 「【已确认的布局】」
+  (`[Confirmed layout]`, 「【確認済みのレイアウト】」), compare every numbered point with the running app: which side each
+  region is on, the order of its controls, how it opens. A point that is not there or sits elsewhere is `wrong_logic`
+  (say expected vs actual) and goes into `ui_issues`; with two or more such points `ui` is at most 5, with one at most 7,
+  however tidy the app looks. Without a confirmed layout and without reference pictures say `unverified` 「没有依据，无法
+  确认像不像」 and give `ui` at most 7.
 - `missing`, `ui_issues`, `stable_issues`: short Chinese sentences a non-programmer understands, at most 8 each, the
   most important first; `[]` when there is nothing. `stable_issues` only for things that are broken when used
   (errors, dead buttons, blank pages), not for missing features.
