@@ -698,6 +698,18 @@ the target platforms. Reference images / requirement documents, if any, describe
   uni-app `versionName` / `versionCode` in `uniapp/src/manifest.json`; and add a `## <new version>` entry on top of
   `CHANGELOG.md`. Either way list the changes in the request's language. Update `README.md` (and `uniapp/README.md`) where the features or usage changed, and update
   `app.json` `features` / `description` / `permissions` if they changed.
+- **Confirmed change list.** The change request may hold a numbered list under the line 「【已确认的修改清单】」
+  (also `[Confirmed change list]`, 「【確認済みの変更リスト】」). The user checked and corrected that list before the
+  work began, so it decides: do every item, and where the text above it says something else, the list wins. The text
+  above it still gives the details (numbers, rules, examples) an item only sums up. Lines starting with `- ` under the
+  list are the user's answers to open questions. Do nothing the user did not ask for.
+  Before you finish, go through the list once more against the code you really changed. Then the closing summary
+  answers it item by item, same numbers, same order, one line each, starting with the state:
+  「1. 已改：…」 / 「2. 部分完成：… 原因」 / 「3. 没改：原因」 (English: `1. Done: …`, `2. Partly done: …`,
+  `3. Not done: …`; Japanese: 「1. 変更済み：…」「2. 一部完了：…」「3. 未対応：…」). Say in plain words what is different now
+  and where to see it. 「已改」 is only for an item that is completely done; never claim more. Keep each line short
+  (the whole summary is cut at 1500 characters). This replaces the 2–5 bullet points; 「请你测试」 and 「需要你提供」
+  still follow when they apply.
 - If the change request supplies something an earlier round asked for (an API key, AppID, server address…),
   wire it in as 「需要你提供」 says and remove the "需要你提供" hint for it. If the change still needs something
   only the user can give, ask for it the same way instead of shipping a weaker workaround again.
