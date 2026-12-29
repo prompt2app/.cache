@@ -1132,6 +1132,8 @@ class Session:
         patch(w / "app.json", lambda d: d.__setitem__("version", v))
         patch(w / "src-tauri" / "tauri.conf.json", lambda d: d.__setitem__("version", v))
         patch(w / "package.json", lambda d: d.__setitem__("version", v))
+        patch(w / "desktop" / "src-tauri" / "tauri.conf.json", lambda d: d.__setitem__("version", v))
+        patch(w / "desktop" / "package.json", lambda d: d.__setitem__("version", v))
         a, b, c = (int(x) for x in v.split("."))
 
         def mf(d):
@@ -1151,7 +1153,8 @@ class Session:
             # Source zip: the workspace without private uploads, build output, dependencies or git data
             # (same content as build-app.yml's "Package source").
             skip_top = {"CLAUDE.md", "REQUEST.md", "requirements", "node_modules", "dist", ".git"}
-            skip_rel = {"src-tauri/target", "src-tauri/gen", "uniapp/node_modules", "uniapp/dist", "uniapp/unpackage"}
+            skip_rel = {"src-tauri/target", "src-tauri/gen", "uniapp/node_modules", "uniapp/dist", "uniapp/unpackage",
+                        "desktop/dist", "desktop/src-tauri/gen"}
 
             def ignore(dirpath, names):
                 rel = os.path.relpath(dirpath, self.work).replace(os.sep, "/")
@@ -1240,9 +1243,11 @@ class Session:
                     log("::warning::mini-program web preview: npm install failed")
             except (OSError, subprocess.TimeoutExpired) as err:
                 log(f"::warning::mini-program web preview build failed: {err}")
+        # A native Android project: only what it has a project for (desktop/, uniapp/) can be packed, as in publish.py.
+        parts = {"android"} | publish.project_parts(src_zip) if publish.is_native_android(src_zip) else None
         for p in publish.PLATFORM_ORDER:
             if p in plats and p != "h5":
-                states[p] = "unbuilt"  # installers and the mini-program wait for 打包
+                states[p] = "unbuilt" if parts is None or p in parts else "skipped"  # installers and the mini-program wait for 打包
         states = {p: states[p] for p in publish.PLATFORM_ORDER if p in states}
         return app, slug, version, files, states
 

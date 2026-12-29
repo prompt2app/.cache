@@ -278,7 +278,12 @@ def apply_icon(root, picture):
         print(f"icon: app-icon.png and all icons regenerated ({'edge to edge' if opaque else 'transparent, white background'})")
         return True
     if is_native_android(root):
-        return apply_icon_native_android(root, picture)
+        done = apply_icon_native_android(root, picture)
+        # Its Windows / Mac version (desktop/, a Tauri project) gets the same icon.
+        desktop = os.path.join(root, "desktop")
+        if done and os.path.isfile(os.path.join(desktop, "src-tauri", "tauri.conf.json")):
+            return apply_icon(desktop, picture)
+        return done
     print("::error::unsupported-project: neither a Tauri project nor a native Android project")
     return False
 
@@ -298,10 +303,10 @@ def set_json_key(path, key, value):
 
 def apply_name(root, name):
     done = False
-    conf = os.path.join(root, "src-tauri", "tauri.conf.json")
-    if os.path.isfile(conf):
-        set_json_key(conf, "productName", name)
-        done = True
+    for conf in (os.path.join(root, "src-tauri", "tauri.conf.json"), os.path.join(root, "desktop", "src-tauri", "tauri.conf.json")):
+        if os.path.isfile(conf):
+            set_json_key(conf, "productName", name)
+            done = True
     appjson = os.path.join(root, "app.json")
     if os.path.isfile(appjson):
         set_json_key(appjson, "name", name)

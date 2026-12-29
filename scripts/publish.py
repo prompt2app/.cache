@@ -166,6 +166,25 @@ def is_native_android(source_zip):
     return bool(top) and has("gradlew") and (has("settings.gradle") or has("settings.gradle.kts")) and not has("src-tauri/tauri.conf.json")
 
 
+def project_parts(source_zip):
+    """Platforms besides Android that a native Android project has a project for: desktop/ (Tauri), uniapp/."""
+    with zipfile.ZipFile(source_zip) as z:
+        names = set(z.namelist())
+    app_json = next((n for n in names if n.count("/") == 1 and n.endswith("/app.json")), "")
+    top = app_json[: -len("app.json")]
+    parts = set()
+    if top and top + "desktop/src-tauri/tauri.conf.json" in names:
+        parts |= {"windows", "macos"}
+    if top and top + "uniapp/package.json" in names:
+        parts |= {"h5", "weixin"}
+    return parts
+
+
+def android_only(source_zip):
+    """No Windows / Mac build can come out of it: the workflow asks for no runner."""
+    return is_native_android(source_zip) and "windows" not in project_parts(source_zip)
+
+
 def platform_outcome(platform, result):
     if result == "skipped":
         return "skipped"
@@ -312,6 +331,7 @@ def main():
 
     mode = os.environ.get("MODE", "")
     native = is_native_android(source)
+    parts = project_parts(source) if native else set()
     if native:
         files.extend(pet_preview(source, app, slug, version))
     platform_status = {}
@@ -319,7 +339,7 @@ def main():
     for platform in PLATFORM_ORDER:
         if platform not in requested:
             continue
-        if native and platform != "android":  # the windows / macos / web jobs skip their builds for these
+        if native and platform != "android" and platform not in parts:  # the windows / macos / web jobs skip their builds for these
             platform_status[platform] = "skipped"
             not_native.append(platform)
             continue
@@ -347,7 +367,7 @@ def main():
     unbuilt = [p for p, s in platform_status.items() if s == "unbuilt"]
     message = ""
     if not_native:
-        message += "这是原生安卓项目，只能打包安卓版，没有" + "、".join(LABELS.get(p, p) for p in not_native) + "版本。"
+        message += "这是原生安卓项目，源码里没有" + "、".join(LABELS.get(p, p) for p in not_native) + "版本，需要的话可以用「增加平台」补做。"
     if unbuilt:
         message += "代码已更新，还没打包：" + "、".join(LABELS.get(p, p) for p in unbuilt) + "。"
     if failed:

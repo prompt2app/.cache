@@ -20,6 +20,8 @@ CASES = [
     (NATIVE, 'true'),
     (['app.json', 'gradlew', 'settings.gradle'], 'true'),
     (NATIVE + ['src-tauri/tauri.conf.json'], 'false'),
+    (NATIVE + ['desktop/src-tauri/tauri.conf.json'], 'false'),  # 增加平台: its Windows / Mac version
+    (NATIVE + ['uniapp/package.json'], 'true'),
     (['app.json', 'src-tauri/tauri.conf.json'], 'false'),
     (None, 'false'),  # unreadable zip: the check fails, the jobs run as before
 ]
@@ -47,4 +49,23 @@ for name in ('windows', 'macos', 'android'):
     gate = next(line for line in job(name).splitlines() if line.startswith('    if: '))
     for source in ('generate', 'prepare'):
         assert (f"needs.{source}.outputs.native != 'true'" in gate) == (name != 'android'), (name, source)
+# desktop-part.sh: the Windows / Mac jobs build desktop/ of a native Android project, any other project as it is.
+for name in ('windows', 'macos'):
+    assert 'scripts/clean-build-dirs.sh app && scripts/desktop-part.sh app\n' in job(name), name
+for name in ('android', 'web'):
+    assert 'desktop-part.sh' not in job(name), name
+for files, swapped in ((NATIVE + ['desktop/src-tauri/tauri.conf.json', 'desktop/package.json'], True), (NATIVE, False),
+                       (['app.json', 'src-tauri/tauri.conf.json', 'desktop/src-tauri/tauri.conf.json'], False)):
+    with tempfile.TemporaryDirectory() as tmp:
+        app = Path(tmp) / 'app'
+        for f in files:
+            (app / f).parent.mkdir(parents=True, exist_ok=True)
+            (app / f).write_text(f)
+        subprocess.run(['bash', str(root / 'scripts/desktop-part.sh'), 'app'], cwd=tmp, check=True, capture_output=True)
+        assert (app / 'app.json').read_text() == 'app.json'
+        assert (app / 'gradlew').exists() == (not swapped and 'gradlew' in files)
+        assert (app / 'desktop').exists() == (not swapped and len(files) == 3 and 'gradlew' not in files)
+        if swapped:
+            assert (app / 'src-tauri/tauri.conf.json').read_text() == 'desktop/src-tauri/tauri.conf.json'
+            assert sorted(p.name for p in Path(tmp).iterdir()) == ['app']
 print('ok')

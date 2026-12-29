@@ -586,6 +586,8 @@ jobs:
           patch("work/app.json", lambda d: d.__setitem__("version", v))
           patch("work/src-tauri/tauri.conf.json", lambda d: d.__setitem__("version", v))
           patch("work/package.json", lambda d: d.__setitem__("version", v))
+          patch("work/desktop/src-tauri/tauri.conf.json", lambda d: d.__setitem__("version", v))
+          patch("work/desktop/package.json", lambda d: d.__setitem__("version", v))
           a, b, c = (int(x) for x in v.split("."))
           def mf(d):
               d["versionName"] = v
@@ -598,6 +600,7 @@ jobs:
           rm -rf work/requirements
           rm -rf work/node_modules work/dist work/src-tauri/target work/src-tauri/gen work/CLAUDE.md work/REQUEST.md
           rm -rf work/uniapp/node_modules work/uniapp/dist work/uniapp/unpackage
+          rm -rf work/desktop/node_modules work/desktop/dist work/desktop/src-tauri/target work/desktop/src-tauri/gen
           scripts/clean-build-dirs.sh work
           mv work "$SLUG"
           # Warns over 200 MB (build output / caches left in the app folder?); over 300 MB the source is not kept and
@@ -606,13 +609,13 @@ jobs:
             python3 scripts/source-size-check.py "$SLUG"
           zip -qr source.zip "$SLUG" -x '*/node_modules/*' '*/target/*' '*/.DS_Store'
 
-      # A native Android project builds only the APK: windows / macos read this and never ask for a runner.
+      # A native Android project without a desktop/ part builds only the APK: windows / macos never ask for a runner.
       # Same rule as scripts/publish.py; if the check itself fails, those jobs start and skip their steps as before.
       - name: Project kind
         id: kind
         if: steps.refusal.outputs.refused != 'true'
         run: |
-          native=$(cd scripts && python3 -c 'import publish; print(str(publish.is_native_android("../source.zip")).lower())') || native=false
+          native=$(cd scripts && python3 -c 'import publish; print(str(publish.android_only("../source.zip")).lower())') || native=false
           echo "native=$native" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
@@ -2167,12 +2170,12 @@ jobs:
             exit "$rc"
           fi
           case "$out" in *"applied: "*) echo "changed=true" >> "$GITHUB_OUTPUT" ;; esac
-      # A native Android project builds only the APK: windows / macos read this and never ask for a runner.
+      # A native Android project without a desktop/ part builds only the APK: windows / macos never ask for a runner.
       # Same rule as scripts/publish.py; if the check itself fails, those jobs start and skip their steps as before.
       - name: Project kind
         id: kind
         run: |
-          native=$(cd scripts && python3 -c 'import publish; print(str(publish.is_native_android("../source.zip")).lower())') || native=false
+          native=$(cd scripts && python3 -c 'import publish; print(str(publish.android_only("../source.zip")).lower())') || native=false
           echo "native=$native" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with: { name: source, path: source.zip, if-no-files-found: error, retention-days: 1 }
@@ -2204,7 +2207,7 @@ jobs:
         with: { name: source }
       - name: Unpack source
         shell: bash
-        run: powershell -NoProfile -Command "Expand-Archive -Path source.zip -DestinationPath . -Force" && mv "$SLUG" app && scripts/clean-build-dirs.sh app
+        run: powershell -NoProfile -Command "Expand-Archive -Path source.zip -DestinationPath . -Force" && mv "$SLUG" app && scripts/clean-build-dirs.sh app && scripts/desktop-part.sh app
       # A native Android project (Gradle, no Tauri) has no desktop or web build: the steps below are skipped and
       # scripts/publish.py marks this platform "skipped" with a note.
       - name: Project kind
@@ -2301,7 +2304,7 @@ jobs:
         with: { name: source }
       - name: Unpack source
         shell: bash
-        run: unzip -q source.zip && mv "$SLUG" app && scripts/clean-build-dirs.sh app
+        run: unzip -q source.zip && mv "$SLUG" app && scripts/clean-build-dirs.sh app && scripts/desktop-part.sh app
       # A native Android project (Gradle, no Tauri) has no desktop or web build: the steps below are skipped and
       # scripts/publish.py marks this platform "skipped" with a note.
       - name: Project kind

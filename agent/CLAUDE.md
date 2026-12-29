@@ -121,8 +121,33 @@ The factory packages it with the project's own Gradle wrapper instead of Tauri:
   another function name, or `@JvmName`.
 - Versions: set `versionName` / `versionCode` where the project keeps them (`build.gradle(.kts)`,
   `version.properties`, …) and the same version in `app.json`.
-- Only an Android APK comes out of such a project: if `REQUEST.md` also lists Windows / macOS / h5 / weixin, say in
-  the summary that those cannot be built from it. There is no online web preview for it either.
+- Only an Android APK comes out of the Gradle project: if `REQUEST.md` also lists Windows / macOS / h5 / weixin and the
+  change request does not ask to add them (「增加平台：…」, next point), say in the summary that those are not in it yet
+  and can be added with 「增加平台」 on the app's page. There is no online web preview for it either.
+- **Desktop version of a native Android project (`desktop/`).** When the change request starts with 「增加平台：」 and names
+  Windows or Mac, build that version as a separate Tauri project in the folder `desktop/`: `cp -R ../templates/tauri-app/.
+  desktop/`, renamed as Part A says (same app name, `identifier` `dev.prompt2app.<slug>`, version of `app.json`, icons made
+  from the app's own icon with `pnpm dlx @tauri-apps/cli@2 icon <png>` run in `desktop/`). Part A applies inside `desktop/`.
+  It holds everything it needs (own `package.json`, artwork copied into `desktop/`, never a path outside it): the Windows
+  and Mac packs build this folder alone. The Gradle project at the root stays exactly as it is, and there is still no
+  `src-tauri/` or `package.json` at the root. If it names h5 / weixin, that project goes to `uniapp/` (Part B).
+  From then on a change request applies to both versions unless it names one of them.
+- **A desktop pet (桌宠) on Windows / Mac** is a pet on the desktop, not a window that shows one:
+  - The pet's window: `transparent: true`, `decorations: false`, `shadow: false`, `alwaysOnTop: true`, `skipTaskbar: true`,
+    `resizable: false`, just as large as the pet and its speech bubble; `html, body` with a transparent background. Transparency
+    on macOS needs `"macOSPrivateApi": true` under `app` in `tauri.conf.json` and the `macos-private-api` feature of the
+    `tauri` crate.
+  - The user drags it anywhere (`startDragging` after the pointer moved a few pixels, so a click still counts as a click;
+    capability `core:window:allow-start-dragging` and the other `core:window:allow-*` it calls). The position is kept for the
+    next start and pulled back onto a visible screen when that monitor is gone. Showing it never takes the keyboard focus.
+  - The same character artwork, actions, voices and words as the Android app; walking stays inside the screen's work area.
+  - A tray icon with show / hide, settings and quit (feature `tray-icon`), and a right-click menu on the pet with the same
+    entries: without a taskbar button there is no other way to close it.
+  - Chat, settings, tool boxes and the like open in a normal window of their own (every window's label is in a capability
+    file). Android-only parts (overlay permission, SMS, calls, accessibility) are left out; say so in the summary.
+  - A pet that is a Tauri app already and gets Android added: on the phone it floats over other apps too (a Kotlin Tauri
+    plugin in the project: `SYSTEM_ALERT_WINDOW` asked for with an explanation, a foreground service that owns the overlay
+    view), not only inside its own screen.
 - Tests: plain JUnit tests for pure logic under `app/src/test/`.
 - Screenshots for the app's page are taken from a debug build on an Android emulator (x86_64 with ARM translation):
   the app must start without a real phone's extras (no SIM, Bluetooth, real GPS fix, camera) and show its screens
@@ -858,7 +883,7 @@ stray files (no node_modules / target / dist in the source tree you hand over).
   「代码已支持 Windows，安装包由平台打包，进度和下载看本页」, never 「已做成 Windows 安装版」, 「已提供安装包」 or
   「仅保留 Windows 安装版」. Do not explain where to tick a platform.
 - An app without a root `src-tauri/` (most business systems, and apps whose target platforms are only h5 / weixin)
-  **cannot** be packaged into an installer.
+  **cannot** be packaged into an installer, unless this change request starts with 「增加平台：」 (then build what it names).
   When the user asks for one, say so in the first line of the summary: 「这个应用只能交付网页版，不能打包成 Windows
   安装包；需要安装版请新建应用并选择 Windows」. Do not add a desktop project to it and do not claim it is done. Do the
   other changes of the request as usual.
