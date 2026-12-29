@@ -138,8 +138,13 @@ colors are guessed. `../templates/themes/demo/biz.html` and `demo/app.html` show
 together; build yours the same way.
 - **Which theme.** `REQUEST.md` may end with a line `界面主题：<name>` (also `UI theme: <name>` or
   `UIテーマ：<name>`): use that kit (names in the kit README, in all three languages). Without that line (and
-  no look asked for in words or reference images): a business system (业务系统) uses **`biz-dark`** (暗色科技 —
-  the default, it should look impressive and high-end at first sight); any other app picks the `app-*` kit that
+  no look asked for in words or reference images): a business system (业务系统) takes the
+  `biz-*` kit of its trade, so systems for different trades do not all look alike: inventory, finance, ERP, government →
+  `biz-classic`; office, HR, admin → `biz-fresh`; customers, members, service, teamwork → `biz-glass`; projects, tech teams
+  → `biz-modern`; education, shops, food, children, pets → `biz-clay`; data analysis, operations, AI, content →
+  `biz-aurora`; hotels, property, clubs, jewelry, travel → `biz-frost`; monitoring, IT operations, IoT, security, wall
+  displays → `biz-dark`; nothing fits → `biz-classic`. 液态玻璃 / Liquid Glass is `biz-glass` in a business system and
+  `app-liquid` in an app. Any other app picks the `app-*` kit that
   fits it (the README says what each suits; `app-bright` when unsure). Write the choice in one line in
   `README.md` ("界面主题：…").
 - **Where it applies.** Every screen of a Tauri app (desktop and Android: the kit turns the bottom tab bar
@@ -159,10 +164,15 @@ together; build yours the same way.
   `../templates/themes/theme-charts.js` (copy it next to `theme.css`, no chart library, no CDN; call it after the
   data loads and again when it changes); compute every number from the app's own data, never hard-code them.
   Charts need DOM: in uni-app guard them with `// #ifdef H5` and use `t-rank` / `t-progress` elsewhere.
-- **A business system lets its users switch theme.** Instead of one kit file it uses `biz-all.css` (all four
+- **A business system lets its users switch theme.** Instead of one kit file it uses `biz-all.css` (all eight
   `biz-*` kits, switched by `<html data-theme="…">`) with `theme-charts.js`: call `tTheme.init("<the chosen kit>")`
   once at start-up (before the first page renders) and put `tTheme.picker(el)` on an empty `<span>` in the top bar's
-  right side, as in `demo/biz-dash.html`. The kit picked by the rules above is the default; each user's choice is
+  right side, as in `demo/biz-dash.html`. With `t-layout.top` each theme
+  also brings its own layout on wide screens (top menu, side menu, floating side menu, narrow icon rail): `t-topnav` and
+  `t-content` stay direct children of `t-layout.top`, every `t-topnav-item` has a `t-ic` icon, everything in the top bar's
+  right side sits in `t-top-right`, and your own CSS sets no size, position, color or direction on `t-topnav`,
+  `t-topnav-menu`, `t-topnav-item` and `t-top-right`, nor `position: sticky` with the top bar's height. Look at one theme of
+  each layout (`biz-dark`, `biz-classic`, `biz-glass`, `biz-fresh`) before you finish. The kit picked by the rules above is the default; each user's choice is
   remembered on their device and the charts redraw in the new colors by themselves. Your own CSS must use the
   kit variables only, so it follows every theme.
 - A business system's login page uses the kit's `t-login` layout (`demo/biz-login.html`): brand side with the
@@ -188,7 +198,7 @@ together; build yours the same way.
   hides the note. So the first look — and the website preview — already shows what the app can do.
 - The platform rules still apply (Part A / Part B): no web fonts or assets from a CDN (the kits use system
   font stacks), only CSS that works in a mini-program for uni-app pages, light and dark mode for Tauri (the
-  light `app-*` kits switch by themselves; `biz-dark` and `app-premium` are dark only, which is fine).
+  light `app-*` kits switch by themselves; `biz-dark`, `biz-aurora`, `biz-frost` and `app-premium` are dark only, which is fine).
 - **Revisions keep the theme.** A revision keeps the kit the app already uses (look for `theme.css` and the
   README line). Switch to another kit only when the request asks for a new theme or a `界面主题：` line names
   a different one: then replace the theme file and fix whatever the new kit's classes need. An app made

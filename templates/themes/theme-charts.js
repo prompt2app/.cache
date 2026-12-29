@@ -216,7 +216,7 @@
     { id: "biz-classic", zh: "经典后台", en: "Classic admin", nav: "side", th: ["#f3f5f9", "#0f1f3d", "#ffffff", "#1677ff", "#d5dbe6"] },
     { id: "biz-modern", zh: "简洁现代", en: "Clean modern", nav: "side", th: ["#ffffff", "#f1f1f3", "#f7f7f8", "#18181b", "#d4d4d8"] },
     { id: "biz-fresh", zh: "清新企业", en: "Fresh business", nav: "rail", th: ["#eaf0fd", "#ffffff", "#ffffff", "#3370ff", "#cfdaf3"] },
-    { id: "biz-glass", zh: "液态玻璃", en: "Liquid glass", nav: "float", th: ["#e3e4fd", "#f8f8ff", "#ffffff", "#5a58ec", "#c9cdec"] },
+    { id: "biz-glass", zh: "液态玻璃", en: "Liquid Glass", nav: "float", th: ["#e3e4fd", "#f8f8ff", "#ffffff", "#5a58ec", "#c9cdec"] },
     { id: "biz-clay", zh: "柔和立体", en: "Soft clay", nav: "float", th: ["#dfe3f4", "#f7f8fe", "#f7f8fe", "#5b6cff", "#ffb59f"] },
     { id: "biz-aurora", zh: "极光", en: "Aurora", nav: "side", th: ["#1a1046", "#0c0b26", "#29205f", "#ff5cd6", "#5b55a0"] },
     { id: "biz-frost", zh: "暖夜磨砂", en: "Warm frost", nav: "float", th: ["#3a1f16", "#1a100d", "#4a2d22", "#ffa24f", "#7a5a49"] }

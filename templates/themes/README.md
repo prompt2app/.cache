@@ -16,7 +16,13 @@
 | `biz-classic` | 经典后台 | Classic admin | クラシック管理画面 | 想要浅色的 ERP、进销存、财务、政企；Ant Design Pro 风，深海蓝渐变侧栏、蓝色主色 |
 | `biz-modern` | 简洁现代 | Clean modern | シンプルモダン | SaaS、互联网团队、项目管理、CRM；黑白灰配靛蓝、细边框、大号数字 |
 | `biz-fresh` | 清新企业 | Fresh business | さわやかビジネス | OA、人事、行政、门店、教育；白色侧栏、亮蓝、圆角卡片 |
-| `biz-dark` | 暗色科技 | Dark tech | ダークテック | **业务系统默认主题**（没指定时用它）；深海蓝底、青色强调、发光数字，炫酷大气 |
+| `biz-dark` | 暗色科技 | Dark tech | ダークテック | 监控、运维、物联网、安防、大屏；深海蓝底、青色强调、发光数字，顶部菜单 |
+| `biz-glass` | 液态玻璃 | Liquid Glass | リキッドガラス | 客户、会员、服务、协同；柔和极光底、半透明白面板、悬浮圆角侧栏 |
+| `biz-clay` | 柔和立体 | Soft clay | やわらか立体 | 教育、门店、餐饮、儿童、宠物；立体卡片、彩色图标块、大圆角 |
+| `biz-aurora` | 极光 | Aurora | オーロラ | 数据分析、运营、AI、内容；深紫夜空底、青紫粉渐变、统计连成一条 |
+| `biz-frost` | 暖夜磨砂 | Warm frost | ウォームナイト | 酒店、地产、会所、珠宝、文旅；深咖底、琥珀到珊瑚的暖色 |
+
+没指定主题时按行业选，规则在 `agent/CLAUDE.md`「Which theme」。
 
 ### App（`app-*`）
 
@@ -98,9 +104,9 @@
 
 ## 业务系统可切换主题 biz-all.css
 
-`biz-all.css` 把 4 套 `biz-*` 主题合在一个文件里，用 `<html data-theme="biz-dark">` 这样的属性切换。业务系统引入它（代替单个主题文件），
+`biz-all.css` 把 8 套 `biz-*` 主题合在一个文件里，用 `<html data-theme="biz-dark">` 这样的属性切换。业务系统引入它（代替单个主题文件），
 配合 `theme-charts.js` 里的 `tTheme`：启动时 `tTheme.init("默认主题")`，顶栏右边放一个空 `<span>` 调 `tTheme.picker(el)`，
-就有「主题」按钮和下拉菜单；用户的选择记在本机，图表会自动按新颜色重画。见 `demo/biz-dash.html`。
+就有「主题」按钮和带缩略图的菜单；用户的选择记在本机，图表会自动按新颜色重画。宽屏下每个主题自带布局（`t-layout.top` 同一份结构）：暗色科技是顶部菜单，经典后台、简洁现代、极光是侧栏，液态玻璃、柔和立体、暖夜磨砂是悬浮侧栏，清新企业是图标窄栏；自己的样式不要改 `t-topnav` / `t-topnav-item` / `t-top-right` 的尺寸、方向和颜色。见 `demo/biz-dash.html`。
 
 ## 图表 theme-charts.js
 
