@@ -386,7 +386,7 @@ jobs:
             fi
           fi
           if [ "$MODE" = "" ] && [ "$APP_KIND" = "" ] && [ "$CLONE" != "true" ] && [ "$PLATFORMS" = "h5" ]; then
-            task="$task For this H5-only app, implement exactly the requested scope. Keep simple single-purpose tools focused: do not add unrequested dashboards, charts, extra pages or data. Use the shared theme, concise docs and the required logic tests. Run the H5 build and tests once and fix failures. Do not write browser automation, start browsers or install screenshot tools unless the user requests this or you must diagnose an actual rendering error. The platform handles screenshots separately. Finish promptly after the required checks."
+            task="$task For this H5-only app, implement exactly the requested scope. Keep simple single-purpose tools focused: do not add unrequested dashboards, charts, extra pages or data. Use the shared theme (a website: its site style, see "Websites" in CLAUDE.md, with 5-9 real photos), concise docs and the required logic tests. Run the H5 build and tests once and fix failures. Do not write browser automation, start browsers or install screenshot tools unless the user requests this or you must diagnose an actual rendering error. The platform handles screenshots separately. Finish promptly after the required checks."
           fi
           # Live progress for the page (intent, the agent's task list, recent steps, closing summary): scripts/activity.py.
           rm -f ../agent.stop; touch ../agent.raw.log
@@ -395,6 +395,20 @@ jobs:
           ../scripts/claude-run.sh ../agent.raw.log 0 -p "$task" "${continue_args[@]}" \
             --dangerously-skip-permissions --max-turns "$max_turns" \
             --output-format stream-json --verbose || ai_rc=$?
+          # A new website: the AI looks at pictures of its own pages and fixes them (scripts/site-look.sh), twice at most.
+          if [ "$MODE" = "" ] && [ "$APP_KIND" = "" ] && [ "$ai_rc" = 0 ] && [ ! -f REFUSED.md ] && [ ! -s CLARIFY.md ] && [ ! -s CONFIRM.md ]; then
+            for look in 1 2; do
+              if [ "$SECONDS" -gt 2700 ]; then break; fi
+              ../scripts/site-look.sh "$PWD" "$look" || break
+              if [ "$look" = 1 ]; then ../scripts/callback.sh '{"status":"generating","message":"网站做好了，AI 正在逐屏查看效果并修改。"}' || true; fi
+              look_rc=0
+              ../scripts/claude-run.sh ../agent.raw.log 1 -p "$(cat "$RUNNER_TEMP/look-prompt.txt")" --continue \
+                --dangerously-skip-permissions --max-turns 80 \
+                --output-format stream-json --verbose || look_rc=$?
+              if [ "$look_rc" = 78 ]; then ai_rc=78; fi
+              if [ "$look_rc" != 0 ]; then echo "::warning::the look round exited with an error"; break; fi
+            done
+          fi
           touch ../agent.stop; wait "$watcher" || true
           if [ "$ai_rc" = 78 ]; then exit 78; fi
           if [ "$ai_rc" != 0 ]; then echo "::warning::claude exited with an error; verification decides the outcome"; fi

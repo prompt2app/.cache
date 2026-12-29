@@ -268,8 +268,9 @@ follow it completely, then open the `demo/site-*.html` of the style you use.
 - **A web tool is not a website.** When the web page is an app to work in (bookkeeping, chat, a dashboard, a social feed: screens,
   records, a login), the `app-*` kits above apply as for any app. It has a public home page as well? That page follows the site styles.
 - With 安卓 or 微信小程序 as well, every platform shares the style's colors, type and photos; the phone versions get app navigation.
-- **Look at your own pages before you finish** (`../templates/sites/shoot.sh`, see the README): real photos, readable headlines, no
-  broken layout on a computer and on a phone. This is a required step, like the tests.
+- **Style buttons, fields and clickable cards by class, never by tag** (uni-app rewrites `button` to `uni-button` in the H5 CSS, a native
+  `<button>` then keeps the browser's grey look; see the README). This holds for every uni-app page, not only websites.
+- After you finish, the platform takes pictures of the pages and gives them to you to check and fix.
 - Revisions keep the style; switch only when the request asks for another look or names a different style.
 
 ## Pictures: generate them with AI (`$GEN_IMAGE`)
