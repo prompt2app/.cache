@@ -406,6 +406,18 @@ Deliver the front end, the backend and the database together:
 - **Its database: MySQL 8.** `db/schema.sql` (all tables with primary keys, foreign keys / indexes, comments in the
   user's language) and `db/seed.sql` (an admin account — say its default password in the docs and that it must be
   changed — plus a little sample data).
+- **Built for many people and growing data, whatever the stack:**
+  - One real table per entity with typed columns, foreign keys and indexes on what is searched, joined or sorted. Never one
+    generic table of JSON records, never the whole state as one document.
+  - A request reads only the rows it needs: `WHERE`, `ORDER BY` and `LIMIT` in SQL, totals and reports with `SUM` / `GROUP BY`.
+    Never load all tables into memory to answer a request, and no `/state` endpoint that sends everything to the browser.
+    Lists come page by page from the server.
+  - Conflicts are per record: a `version` column on the row being edited. Never one revision number for the whole database: two
+    people working on different records at the same moment must both succeed. Stock and balances change with a conditional
+    `UPDATE … SET stock = stock - ? WHERE id = ? AND stock >= ?` inside the transaction.
+  - The demo mode of the website may keep its simple in-memory data; the server does not reuse that shape.
+  - Tests cover it: two users change different records from the same starting point and both succeed; the same record twice →
+    the second is told to refresh; two orders for the last item → one is refused.
 - **`技术架构：…` (Tech stack) in the request** is the user's pick from the list on the site; build exactly that one:
   - `Node.js + MySQL` — the backend and database described above.
   - `Node.js + SQLite` — the light stack, see the next point (the default).
