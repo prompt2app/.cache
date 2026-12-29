@@ -139,6 +139,23 @@ The factory packages it with the project's own Gradle wrapper instead of Tauri:
     `tauri` crate. Also `acceptFirstMouse: true` (else the first click on macOS is lost), `focus: false`, and `visible: false`
     with `show()` in `setup` once it is placed, so it does not flash in the middle. No Dock icon on macOS:
     `app.set_activation_policy(tauri::ActivationPolicy::Accessory)` behind `#[cfg(target_os = "macos")]`.
+    `focusable: false` on the pet's window as well. On macOS that is not enough: a click still makes the app the active one
+    and interrupts the user's typing. Before `show()`, in `setup`, with `objc2 = "0.6"` under
+    `[target.'cfg(target_os = "macos")'.dependencies]` (checked on a Mac, click / drag / right-click menu keep working):
+    ```rust
+    #[cfg(target_os = "macos")]
+    fn keep_focus_elsewhere(pet: &tauri::WebviewWindow) -> tauri::Result<()> {
+        use objc2::{msg_send, runtime::{AnyObject, Bool}, sel};
+        let ns = pet.ns_window()?.cast::<AnyObject>();
+        // SAFETY: a live NSWindow, on the main thread (setup); the selector is checked before it is sent.
+        unsafe {
+            let known: Bool = msg_send![ns, respondsToSelector: sel!(_setPreventsActivation:)];
+            if known.as_bool() { let _: () = msg_send![ns, _setPreventsActivation: Bool::YES]; }
+        }
+        Ok(())
+    }
+    ```
+    Only for the pet: the settings / chat windows take the focus as usual.
   - The user drags it anywhere (`startDragging` after the pointer moved a few pixels, so a click still counts as a click;
     capability `core:window:allow-start-dragging` and the other `core:window:allow-*` it calls). The position is kept for the
     next start and pulled back onto a visible screen when that monitor is gone. Showing it never takes the keyboard focus.
