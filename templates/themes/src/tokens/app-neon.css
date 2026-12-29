@@ -1,0 +1,37 @@
+/* 赛博霓虹 neon：黑紫底、品红加电光青、斜切角卡片和发光描边，顶部有透视网格。适合游戏、电竞、潮玩、音乐、夜店、极客工具 App。只有深色。 */
+:root{
+  color-scheme:dark;
+  --font:"PingFang SC","HarmonyOS Sans SC",-apple-system,"Microsoft YaHei",sans-serif;--side:16px;
+  --bg:#0a0410;--text:#f5eefb;--title:#fff;--muted:#b09fc8;--label:#d8cbe8;--placeholder:#74638c;--link:#2ef2ff;--ok:#2ef2ff;--err:#ff5c8a;--warn:#ffb020;
+  --ok-bg:rgba(46,242,255,.13);--err-bg:rgba(255,92,138,.16);--warn-bg:rgba(255,176,32,.15);--chip-soft:rgba(46,242,255,.09);--track:rgba(255,43,214,.16);
+  --h1:24px;--h1-w:700;--h1-ls:1px;--h2:18px;--h2-w:700;--avatar-bg:linear-gradient(135deg,#ff2bd6,#6a1fd6);--avatar-text:#fff;--back-bg:#1f1030;--back-shadow:0 0 0 1px rgba(46,242,255,.4);
+  --r-hero:0;--hero-bg:linear-gradient(120deg,rgba(255,43,214,.32),rgba(80,20,150,.35) 55%,rgba(46,242,255,.22)),#1a0c2a;--hero-text:#fff;--hero-sub:#d8c6ec;--hero-value:#fff;--hero-w:700;--hero-shadow:inset 0 0 0 1px rgba(255,43,214,.65);
+  --chip-bg:rgba(46,242,255,.14);--chip-text:#8ff7ff;--ring:#2ef2ff;--ring-track:rgba(255,255,255,.1);--ring-hole:#1f0e33;--ring-text:#fff;
+  --grid-gap:10px;--entry-pad:14px 6px 12px;--entry-align:center;--entry-text-align:center;--r-entry:0;--entry-bg:#180b26;--entry-shadow:inset 0 0 0 1px rgba(255,43,214,.34);--r-icon:0;
+  --c1:#ffb020;--c1-bg:rgba(255,176,32,.13);--c2:#2ef2ff;--c2-bg:rgba(46,242,255,.13);--c3:#ff4fdd;--c3-bg:rgba(255,43,214,.16);--c4:#a88bff;--c4-bg:rgba(140,100,255,.2);--c5:#5cffb0;--c5-bg:rgba(92,255,176,.13);
+  --e1-bg:#180b26;--e2-bg:#180b26;--e3-bg:#180b26;--e4-bg:#180b26;--e5-bg:#180b26;
+  --list-pad:0;--r-list:0;--list-bg:transparent;--list-shadow:none;--item-gap:8px;--item-pad:12px 14px;--r-item:0;--item-bg:#180b26;--item-shadow:inset 0 0 0 1px rgba(255,43,214,.26);--item-icon:42px;--r-item-icon:0;--item-title-w:600;--value-w:600;--sep-left:0;--sep-h:0;--sep:transparent;
+  --r-card:0;--card:#180b26;--card-shadow:inset 0 0 0 1px rgba(255,43,214,.34);--card-border:0;
+  --r-btn:0;--btn-bg:#1f1030;--btn-text:#2ef2ff;--btn-border:0;--primary-fill:linear-gradient(100deg,#e01cb9,#6a1fd6);--on-primary:#fff;--primary-shadow:none;
+  --r-input:0;--input-bg:#12071d;--input-border:1px solid rgba(46,242,255,.42);
+  --seg-pad:3px;--r-seg:0;--seg-bg:#180b26;--r-seg-item:0;--seg-item-bg:transparent;--seg-item-shadow:none;--seg-on-bg:linear-gradient(100deg,#e01cb9,#6a1fd6);--seg-on-text:#fff;--seg-on-shadow:none;
+  --tab-inset:0px;--tab-bottom:0px;--tab-h:80px;--tab-pad-b:16px;--r-tab:0;--tab-bg:rgba(14,5,24,.95);--tab-shadow:0 -1px 0 #2ef2ff,0 -6px 22px rgba(255,43,214,.32);--tab-border:0;--tab-text:#9585ae;--tab-on:#2ef2ff;
+  --fab-bottom:100px;--fab-bg:linear-gradient(100deg,#e01cb9,#6a1fd6);--fab-text:#fff;--fab-shadow:0 0 22px rgba(255,43,214,.5);
+  --rail-w:220px;--rail-bg:#0e0518;--rail-border:1px solid rgba(255,43,214,.3);--rail-on-bg:rgba(46,242,255,.12);--rail-on-text:#2ef2ff;
+  --toast-bg:#2a1240;--toast-text:#fff;
+  --sheet-bg:#12071d;--r-sheet:0;--page-bg:linear-gradient(transparent 60px,var(--bg) 300px),repeating-linear-gradient(90deg,rgba(255,43,214,.16) 0 1px,transparent 1px 32px),repeating-linear-gradient(0deg,rgba(46,242,255,.1) 0 1px,transparent 1px 32px),radial-gradient(80% 210px at 50% 0%,rgba(255,43,214,.34),transparent),var(--bg);--cut:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));--cut-s:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px));
+}
+.t-app{position:relative;isolation:isolate}
+.t-app::before{content:"";position:fixed;z-index:-1;left:0;right:0;top:0;bottom:0;pointer-events:none;background:var(--page-bg)}
+.t-hero,.t-card,.t-kpi{clip-path:var(--cut)}
+.t-entry,.t-item,.t-btn,.t-segment{clip-path:var(--cut-s)}
+.t-list{overflow:visible}
+.t-hero-value,.t-kpi-value{text-shadow:0 0 14px rgba(255,43,214,.55)}
+.t-chip,.t-tag{border-radius:0}
+.t-kpi-icon{border-radius:0;clip-path:var(--cut-s)}
+.t-demo-note{border-radius:0}
+.t-demo-note button{border-radius:0}
+.t-tab.on .t-tab-icon{filter:drop-shadow(0 0 7px rgba(46,242,255,.9))}
+.t-tab.add{font-size:0;gap:0}
+.t-tab.add .t-tab-icon{width:48px;height:48px;color:#fff;background:linear-gradient(100deg,#e01cb9,#6a1fd6);clip-path:var(--cut-s)}
+.t-seg{box-sizing:border-box;min-height:38px;padding:6px 8px}

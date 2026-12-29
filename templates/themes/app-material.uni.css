@@ -30,6 +30,13 @@ page{
 .t-app{min-height:100vh;box-sizing:border-box;padding:0 var(--side) calc(110px + env(safe-area-inset-bottom));background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.5}
 .t-app.no-tabbar{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
 
+/* 滚动时内容在状态栏（时间、电量）后面渐隐：盖一层和页面一样的底（--page-bg，没有就用 --bg），只露出 --fade 那一条，高度跟着状态栏走 */
+@supports ((-webkit-mask-image:linear-gradient(#000,#000)) or (mask-image:linear-gradient(#000,#000))){
+  @media (max-width:899px){
+    .t-app::after{content:"";position:fixed;z-index:40;left:0;right:0;top:0;bottom:0;pointer-events:none;background:var(--page-bg,var(--bg));-webkit-mask:var(--fade,linear-gradient(#000 72%,transparent) top/100% calc(env(safe-area-inset-top) * 1.3) no-repeat);mask:var(--fade,linear-gradient(#000 72%,transparent) top/100% calc(env(safe-area-inset-top) * 1.3) no-repeat)}
+  }
+}
+
 /* 页头 */
 .t-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 0 16px}
 .t-header-sub{margin:0;font-size:13px;color:var(--muted)}

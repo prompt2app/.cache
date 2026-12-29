@@ -1,0 +1,28 @@
+/* 极光 aurora：近黑紫底、流动的青紫粉极光、发光描边，底栏中间是发光的圆球按钮。适合 AI 助手、音乐、社交、创作、夜间使用的 App。只有深色。 */
+:root{
+  color-scheme:dark;
+  --font:"PingFang SC","HarmonyOS Sans SC",-apple-system,"Microsoft YaHei",sans-serif;--side:16px;
+  --bg:#07060f;--text:#f0eeff;--title:#fff;--muted:#a7a1cf;--label:#d5d0f2;--placeholder:#6d6795;--link:#5fe0ff;--ok:#43f2b5;--err:#ff6f8c;--warn:#ffc24a;
+  --ok-bg:rgba(67,242,181,.14);--err-bg:rgba(255,92,122,.16);--warn-bg:rgba(255,194,74,.14);--chip-soft:rgba(95,224,255,.1);--track:rgba(160,150,255,.16);
+  --h1:24px;--h1-w:700;--h1-ls:0;--h2:18px;--h2-w:700;--avatar-bg:linear-gradient(100deg,#22c9ff,#7b4dff 52%,#f0389c);--avatar-text:#fff;--back-bg:#1b1737;--back-shadow:0 0 0 1px rgba(160,150,255,.18);
+  --r-hero:26px;--hero-bg:radial-gradient(90% 120% at 100% 0%,rgba(240,56,156,.42),transparent 60%),radial-gradient(90% 130% at 0% 100%,rgba(34,201,255,.36),transparent 60%),#1a1440;--hero-text:#fff;--hero-sub:#c9c3f0;--hero-value:#fff;--hero-w:700;--hero-shadow:0 0 0 1px rgba(170,150,255,.28),0 18px 44px rgba(90,40,220,.35);
+  --chip-bg:rgba(255,255,255,.12);--chip-text:#fff;--ring:#5fe0ff;--ring-track:rgba(255,255,255,.12);--ring-hole:#1a1440;--ring-text:#fff;
+  --grid-gap:10px;--entry-pad:14px 6px 12px;--entry-align:center;--entry-text-align:center;--r-entry:20px;--entry-bg:rgba(27,23,55,.82);--entry-shadow:0 0 0 1px rgba(160,150,255,.14);--r-icon:14px;
+  --c1:#ffb35c;--c1-bg:rgba(255,179,92,.15);--c2:#4fdcff;--c2-bg:rgba(34,227,255,.14);--c3:#ff6ab8;--c3-bg:rgba(255,46,154,.17);--c4:#a98bff;--c4-bg:rgba(123,77,255,.24);--c5:#43f2b5;--c5-bg:rgba(67,242,181,.14);
+  --e1-bg:rgba(27,23,55,.82);--e2-bg:rgba(27,23,55,.82);--e3-bg:rgba(27,23,55,.82);--e4-bg:rgba(27,23,55,.82);--e5-bg:rgba(27,23,55,.82);
+  --list-pad:4px 0;--r-list:20px;--list-bg:rgba(21,18,43,.86);--list-shadow:0 0 0 1px rgba(160,150,255,.14);--item-gap:0;--item-pad:13px 16px;--r-item:0;--item-bg:transparent;--item-shadow:none;--item-icon:42px;--r-item-icon:14px;--item-title-w:600;--value-w:600;--sep-left:70px;--sep-h:1px;--sep:rgba(160,150,255,.12);
+  --r-card:20px;--card:rgba(21,18,43,.86);--card-shadow:0 0 0 1px rgba(160,150,255,.14);--card-border:0;
+  --r-btn:16px;--btn-bg:#1b1737;--btn-text:#cfc8ff;--btn-border:1px solid rgba(160,150,255,.24);--primary-fill:linear-gradient(100deg,#22c9ff,#7b4dff 52%,#f0389c);--on-primary:#fff;--primary-shadow:0 8px 26px rgba(123,77,255,.45);
+  --r-input:14px;--input-bg:#120f26;--input-border:1px solid rgba(160,150,255,.22);
+  --seg-pad:4px;--r-seg:99px;--seg-bg:rgba(27,23,55,.9);--r-seg-item:99px;--seg-item-bg:transparent;--seg-item-shadow:none;--seg-on-bg:linear-gradient(100deg,#1c9fd6,#6a45e6);--seg-on-text:#fff;--seg-on-shadow:0 4px 16px rgba(90,80,240,.4);
+  --tab-inset:0px;--tab-bottom:0px;--tab-h:82px;--tab-pad-b:16px;--r-tab:24px 24px 0 0;--tab-bg:rgba(14,12,31,.92);--tab-shadow:0 -1px 0 rgba(160,150,255,.18);--tab-border:0;--tab-text:#8f89b8;--tab-on:#5fe0ff;
+  --fab-bottom:100px;--fab-bg:linear-gradient(100deg,#22c9ff,#7b4dff 52%,#f0389c);--fab-text:#fff;--fab-shadow:0 8px 26px rgba(123,77,255,.5);
+  --rail-w:220px;--rail-bg:#0c0a1b;--rail-border:1px solid rgba(160,150,255,.14);--rail-on-bg:rgba(95,224,255,.12);--rail-on-text:#5fe0ff;
+  --toast-bg:#241e4a;--toast-text:#fff;
+  --sheet-bg:rgba(18,15,38,.95);--r-sheet:30px;--page-bg:radial-gradient(80% 34% at 0% 0%,rgba(20,170,200,.42),transparent),radial-gradient(80% 38% at 100% 8%,rgba(190,40,160,.36),transparent),radial-gradient(100% 40% at 50% 100%,rgba(90,50,220,.34),transparent),var(--bg);
+}
+.t-app{position:relative;isolation:isolate}
+.t-app::before{content:"";position:fixed;z-index:-1;left:0;right:0;top:0;bottom:0;pointer-events:none;background:var(--page-bg)}
+.t-tab.add{position:relative;font-size:0;gap:0}
+@media (max-width:899px){.t-tab.add .t-tab-icon{width:60px;height:60px;margin-top:-30px;border-radius:50%;color:#fff;background:radial-gradient(circle at 32% 26%,#b8f4ff,#22c9ff 26%,#7b4dff 62%,#f0389c);box-shadow:0 0 0 5px #0e0c1f,0 0 30px rgba(123,77,255,.8)}}
+.t-seg{box-sizing:border-box;min-height:38px;padding:6px 8px}
