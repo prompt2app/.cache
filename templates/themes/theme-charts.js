@@ -84,7 +84,7 @@
   // 鼠标悬停：竖线 + 提示框，列出这一列每个系列的数
   function hover(el, a, o, pal) {
     if (!a.n) return;
-    var guide = S("line", { "class": "t-ch-guide", y1: a.top, y2: a.top + a.ph, x1: -99, x2: -99 }, a.svg);
+    var guide = S("line", { "class": "t-ch-guide", y1: a.top, y2: a.top + a.ph, x1: -9999, x2: -9999 }, a.svg);
     var hit = S("rect", { x: a.left, y: 0, width: a.pw, height: a.top + a.ph, fill: "transparent" }, a.svg);
     var tip = H("div", "t-chart-tip", el);
     hit.addEventListener("mousemove", function (ev) {
@@ -100,7 +100,7 @@
       if (left + tw > el.clientWidth) left = gx - tw - 14;
       tip.style.left = Math.max(0, left) + "px"; tip.style.top = a.top + "px";
     });
-    hit.addEventListener("mouseleave", function () { tip.style.display = "none"; guide.setAttribute("x1", -99); guide.setAttribute("x2", -99); });
+    hit.addEventListener("mouseleave", function () { tip.style.display = "none"; guide.setAttribute("x1", -9999); guide.setAttribute("x2", -9999); });
   }
 
   function smooth(p) {

@@ -143,7 +143,7 @@ textarea.t-input,.t-input.area{height:auto;min-height:100px;padding:12px 16px;li
 .t-demo-note{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:10px 12px 10px 14px;border-radius:14px;background:var(--chip-soft);color:var(--link);font-size:13px}
 .t-demo-note .t-ic{width:18px;height:18px}
 .t-demo-note span{flex:1}
-.t-demo-note button{border:0;background:var(--card);color:var(--link);font:inherit;font-weight:600;font-size:12.5px;height:28px;padding:0 12px;border-radius:99px;cursor:pointer}
+.t-demo-note button{display:inline-flex;align-items:center;justify-content:center;margin:0;border:0;background:var(--card);color:var(--link);font:inherit;font-weight:600;font-size:12.5px;height:28px;padding:0 12px;border-radius:99px;cursor:pointer}
 
 /* 打卡热力格：t-heat（7 列）> i.l0..l4 */
 .t-heat{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
