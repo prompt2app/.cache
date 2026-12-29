@@ -259,14 +259,14 @@ together; build yours the same way.
 A site people visit to read, look and get in touch — 官网, shop, portfolio, blog, landing or event page (`REQUEST.md` often says
 「网站：」 under 界面偏好) — is built on one of the eight **site styles** in `../templates/sites/`: read its `README.md` first and
 follow it completely, then open the `demo/site-*.html` of the style you use.
-- **For now this section applies only when the line `界面主题：<name>` names one of the eight site styles.** Any other website: use a
-  kit when the request names a theme, else design it with the `frontend-design` skill.
 - **Which style.** The line `界面主题：<name>` (`UI theme:` / `UIテーマ：`) names it (the README lists the names in three languages).
   Without that line pick by trade from the README's table. Write the choice in one line in the app's `README.md` ("界面主题：…").
 - The line names an `app-*` theme instead (液态玻璃, 极光 …)? Take only its colors and mood and still build a real website by that
   README's rules, on the site style that fits the trade; do not use the kit's app components.
 - **A web tool is not a website.** When the web page is an app to work in (bookkeeping, chat, a dashboard, a social feed: screens,
   records, a login), the `app-*` kits above apply as for any app. It has a public home page as well? That page follows the site styles.
+  The request names a site style for such a tool? Build the tool with an `app-*` kit's layout and components and give it that style's
+  colors and type.
 - With 安卓 or 微信小程序 as well, every platform shares the style's colors, type and photos; the phone versions get app navigation.
 - **Style buttons, fields and clickable cards by class, never by tag** (uni-app rewrites `button` to `uni-button` in the H5 CSS, a native
   `<button>` then keeps the browser's grey look; see the README). This holds for every uni-app page, not only websites.
