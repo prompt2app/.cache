@@ -58,6 +58,7 @@ on:
       mode:        { description: "empty = generate with AI; rebuild = recompile the source already in release job-<id>; revise = change the app of parent_id", required: false, type: string, default: "" }
       parent_id:   { description: "revise: job id (uuid) whose release holds the source to start from", required: false, type: string, default: "" }
       version:     { description: "revise: version to give the app (e.g. 1.1.0)", required: false, type: string, default: "" }
+      retry:       { description: "sent again because GitHub never started the first run: -r1, -r2 (its own concurrency group)", required: false, type: string, default: "" }
       app_kind:    { description: "empty = an app; business = 业务系统 (front end + backend + database, see agent/CLAUDE.md); nocode = 零代码 (敲敲云, agent/NOCODE.md); ppt = PowerPoint 演示文稿 (agent/PPT.md); doc = 修改 / 撰写文档 (agent/DOC.md); video = AI生剧 short drama video (rules fetched from the Worker, scripts/fetch-pack.py)", required: false, type: string, default: "" }
 
 # Least privilege by default; only the publish job may write to the repository.
@@ -65,7 +66,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: app-${{ inputs.job_id }}
+  # retry: the site sends a run GitHub never started once more (src/stalled.js); the dead one may still hold its group.
+  group: app-${{ inputs.job_id }}${{ inputs.retry }}
   cancel-in-progress: false
 
 # Inputs are passed through env, never interpolated into shell scripts (no injection surface).
@@ -2285,6 +2287,8 @@ jobs:
 
   macos:
     needs: [generate, prepare]
+    # Only macos-drop enters this group: that cancels this job when macos-2 got a runner first.
+    concurrency: { group: "mac-1-${{ github.run_id }}", cancel-in-progress: true }
     if: ${{ !cancelled() && ((needs.generate.result == 'success' && needs.generate.outputs.refused != 'true') || needs.prepare.result == 'success') && inputs.mode != 'revise' && contains(format(',{0},', inputs.platforms), ',macos,') && needs.generate.outputs.native != 'true' && needs.prepare.outputs.native != 'true' }}
     runs-on: macos-latest
     permissions: {contents: read, actions: read}
@@ -2373,13 +2377,70 @@ jobs:
         run: scripts/pack-failed.sh macos pack.log
       - uses: actions/upload-artifact@v4
         if: steps.kind.outputs.native != 'true'
-        with: { name: bin-macos, path: out/*, if-no-files-found: error, retention-days: 1 }
+        with: { name: bin-macos, path: out/*, if-no-files-found: error, retention-days: 1, overwrite: true }
+
+  # No runner for `macos` within a minute: ask a second time next to it, and keep the one that starts first
+  # (scripts/mac-race.py says why). Windows and Android build and are published meanwhile.
+  macos-wait:
+    needs: [generate, prepare]
+    if: ${{ !cancelled() && ((needs.generate.result == 'success' && needs.generate.outputs.refused != 'true') || needs.prepare.result == 'success') && inputs.mode != 'revise' && contains(format(',{0},', inputs.platforms), ',macos,') && needs.generate.outputs.native != 'true' && needs.prepare.outputs.native != 'true' }}
+    runs-on: ubuntu-24.04
+    permissions: {contents: read, actions: read}
+    timeout-minutes: 5
+    outputs:
+      hedge: ${{ steps.race.outputs.hedge }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: race
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/mac-race.py wait
+
+  macos-2:
+    needs: [generate, prepare, macos-wait]
+    if: ${{ !cancelled() && needs.macos-wait.outputs.hedge == 'true' }}
+    concurrency: { group: "mac-2-${{ github.run_id }}", cancel-in-progress: true }
+    runs-on: macos-latest
+    permissions: {contents: read, actions: read}
+    timeout-minutes: 60
+    outputs:
+      started: ${{ steps.started.outputs.started }}
+    env:
+      SLUG: ${{ needs.generate.outputs.slug || needs.prepare.outputs.slug }}
+    steps: *macos_steps
+
+  macos-pick:
+    needs: [macos-wait]
+    if: ${{ !cancelled() && needs.macos-wait.outputs.hedge == 'true' }}
+    runs-on: ubuntu-24.04
+    permissions: {contents: read, actions: read}
+    timeout-minutes: 20
+    outputs:
+      drop: ${{ steps.race.outputs.drop }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: race
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/mac-race.py pick
+
+  # GitHub has no call to cancel one job: entering its concurrency group does it.
+  macos-drop:
+    needs: [macos-pick]
+    if: ${{ !cancelled() && needs.macos-pick.outputs.drop != '' }}
+    concurrency: { group: "${{ needs.macos-pick.outputs.drop == 'macos' && 'mac-1' || 'mac-2' }}-${{ github.run_id }}", cancel-in-progress: true }
+    runs-on: ubuntu-24.04
+    permissions: {}
+    timeout-minutes: 5
+    steps:
+      - run: echo "the other macOS job has a runner"
 
   macos-retry:
     # GitHub drops a job after 15 minutes when it has no free macOS runner ("The job was not acquired by Runner of type
-    # hosted"). Ask once more; a build that started and failed is not repeated.
-    needs: [generate, prepare, macos]
-    if: ${{ !cancelled() && needs.macos.result == 'failure' && needs.macos.outputs.started != 'true' }}
+    # hosted"): it ends "cancelled" (or "failure"). Ask once more when neither request got one; a build that started
+    # and failed is not repeated.
+    needs: [generate, prepare, macos, macos-2]
+    if: ${{ !cancelled() && (needs.macos.result == 'failure' || needs.macos.result == 'cancelled') && needs.macos.outputs.started != 'true' && needs.macos-2.result != 'success' && needs.macos-2.outputs.started != 'true' }}
     runs-on: macos-latest
     permissions: {contents: read, actions: read}
     timeout-minutes: 60
@@ -2846,8 +2907,8 @@ jobs:
   early-macos:
     # Publishes this platform's files right away so they can be downloaded while other platforms still build.
     # A separate job: the build job runs AI-written code and must not hold a token that can write releases.
-    needs: [generate, prepare, macos, macos-retry]
-    if: ${{ !cancelled() && (needs.macos.result == 'success' || needs.macos-retry.result == 'success') }}
+    needs: [generate, prepare, macos, macos-2, macos-retry]
+    if: ${{ !cancelled() && (needs.macos.result == 'success' || needs.macos-2.result == 'success' || needs.macos-retry.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -2926,7 +2987,7 @@ jobs:
 
   publish:
     # early-*: wait for them so they never race publish.py on creating the release.
-    needs: [generate, nocode, ppt, doc, video, prepare, windows, macos, macos-retry, android, sign-android, web, webpreview, early-windows, early-macos, early-android, early-web]
+    needs: [generate, nocode, ppt, doc, video, prepare, windows, macos, macos-2, macos-retry, android, sign-android, web, webpreview, early-windows, early-macos, early-android, early-web]
     # !cancelled(): a run the user cancelled must not publish or send a misleading done callback.
     if: ${{ !cancelled() && ((needs.generate.result == 'success' && needs.generate.outputs.refused != 'true') || (needs.nocode.result == 'success' && needs.nocode.outputs.refused != 'true') || (needs.ppt.result == 'success' && needs.ppt.outputs.refused != 'true') || (needs.doc.result == 'success' && needs.doc.outputs.refused != 'true') || (needs.video.result == 'success' && needs.video.outputs.refused != 'true') || needs.prepare.result == 'success') }}
     runs-on: ubuntu-24.04
@@ -2940,7 +3001,8 @@ jobs:
       MODE: ${{ inputs.mode }}
       PACK_CHANGED: ${{ needs.prepare.outputs.pack_changed }}
       WINDOWS_RESULT: ${{ needs.windows.result }}
-      MACOS_RESULT: ${{ needs.macos-retry.result != 'skipped' && needs.macos-retry.result || needs.macos.result }}
+      # Of the two requests the one that lost is "cancelled": the one that had a runner counts.
+      MACOS_RESULT: ${{ (needs.macos.result == 'success' || needs.macos-2.result == 'success') && 'success' || needs.macos-retry.result != 'skipped' && needs.macos-retry.result || needs.macos-2.outputs.started == 'true' && needs.macos-2.result || needs.macos.result }}
       # The APK is only usable once signed: a failed or cancelled signing counts as the platform's result.
       ANDROID_RESULT: ${{ needs.android.result == 'success' && needs.sign-android.result || needs.android.result }}
       WEB_RESULT: ${{ needs.web.result }}
