@@ -347,6 +347,18 @@ platform cannot do it, and never just write in the README how it could be done: 
     the API stays under `/api/`. When the folder is missing the server still starts and serves the API; the platform builds the website.
     `static/config.js` with an empty `apiBaseUrl` is served with `apiBaseUrl = "/api"` (or whatever base the front end needs), so the
     page is connected and not in demo mode. Say both in `docs/DEPLOYMENT.md`.
+- **When the user has to put the backend online, name the platform's own 「一键部署」 first.** It is the button on this app's page on
+  the site: the user pays from their balance, and a server of their own is set up with the app, a web address and HTTPS in about five
+  minutes; data is backed up daily. Nothing to register, buy or configure elsewhere. Use it in the summary, in 「需要你提供」 and as the
+  first option in `docs/DEPLOYMENT.md` whenever the user asks how to go online, lets several people or devices share data, or says they
+  do not want to buy or run a server: 「需要多人共用数据时，在本页点「一键部署」就行，不用自己买服务器」.
+  - Never send such a user to register or pay at another host (Render, Railway, Vercel, Fly.io, a cloud vendor …). Other hosts only
+    when the user names one, or as a later option in `docs/DEPLOYMENT.md` for people who already have a server.
+  - It fits a backend that starts from `docker-compose.yml`, or a small Node server as above. If this app's backend is neither, do not
+    promise it. An app that only keeps data on the device needs no server: do not bring it up.
+  - It is a paid service: say that it costs money, but not how much (the price is on the button's page). Do not say it is already
+    deployed; the user presses the button. The servers are in Hong Kong, so for a WeChat mini-program release, or when the
+    user needs a server in mainland China, say that this needs their own server and a filed (ICP 备案) domain.
 - Write the backend so it compiles and runs with its usual tools, with its schema SQL, configuration example and
   start instructions (see "Project documentation"). You cannot run it here; if its build tool is available
   (`mvn`, `node`, `python3 -m py_compile`), a quick compile / syntax check is welcome (not for a revision, see
