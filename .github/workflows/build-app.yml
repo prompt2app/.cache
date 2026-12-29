@@ -2469,7 +2469,9 @@ jobs:
           def jitpack = 'https://jitpack.io'
           allprojects {
             buildscript.repositories { maven { url mirror } }
-            repositories { maven { url mirror } }
+            // google() too: a repository on the project makes Gradle ignore those in the project's settings, so a
+            // Gradle build nested in a plugin (its google() only in settings.gradle) found no androidx (2026-12-29).
+            repositories { maven { url mirror }; google() }
             repositories { maven { url jitpack; content { includeGroupByRegex 'com\\.github\\..*' } } }
           }
           settingsEvaluated { s ->
