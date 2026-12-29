@@ -7,6 +7,7 @@
 #                Both kinds requested      -> both projects, kept consistent.
 #                Optional private reference images are downloaded with a per-request HMAC signature
 #                (scripts/fetch-images.sh); they never become inputs, artifacts or release assets.
+#                A new app is then opened and checked once; clear errors are fixed before it is packaged (scripts/review-fix.py).
 #   2. windows / macos   the same source is compiled natively (only the requested platforms run).
 #   3. android   the same source is built into a signed APK.
 #   4. web       the uni-app source is rebuilt into <slug>-h5.zip and <slug>-weixin-miniprogram.zip.
@@ -41,6 +42,7 @@
 #             run the same Claude Code agent against GPT_BASE_URL / GPT_AUTH_TOKEN (scripts/ai-env.sh); the Worker's
 #             FACTORY_ENGINE and FACTORY model vars decide which one a job gets.
 # Variables:  CLAUDE_MODEL (optional default override)
+#             DISABLE_REVIEW_FIX=1 turns the check before delivery off (here and its reuse in screenshots.yml)
 name: build-app
 run-name: "app ${{ inputs.job_id }}${{ inputs.mode == 'rebuild' && ' rebuild' || '' }}"
 
@@ -92,6 +94,10 @@ jobs:
     if: inputs.mode != 'rebuild' && inputs.app_kind != 'nocode' && inputs.app_kind != 'ppt' && inputs.app_kind != 'doc' && inputs.app_kind != 'video'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    env:
+      # 交付前检查 (scripts/review-fix.py): a new app is opened and checked, clear errors are fixed once, before it is packaged.
+      # Off: repository variable DISABLE_REVIEW_FIX=1 (every step of it is skipped).
+      REVIEW_FIX: ${{ !inputs.mode && vars.DISABLE_REVIEW_FIX != '1' && '1' || '' }}
     outputs:
       refused: ${{ steps.refusal.outputs.refused }}
       slug: ${{ steps.meta.outputs.slug }}
@@ -329,6 +335,12 @@ jobs:
         continue-on-error: true
         run: timeout 120 python3 -m pip install --quiet --break-system-packages pillow
 
+      # In the background while the AI writes: ready when the check before delivery starts.
+      - name: Browser for the check before delivery
+        if: env.REVIEW_FIX == '1' && steps.prep.outputs.clone != 'true'
+        continue-on-error: true
+        run: python3 scripts/review-fix.py tools
+
       - name: Claude Code builds the app
         env:
           ANTHROPIC_BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
@@ -473,6 +485,24 @@ jobs:
             scripts/callback.sh '{"status":"generating","message":"代码写好了，正在编译并跑测试，确认真的能用。"}'
           fi
 
+      # In the background, at the same time as the gates below (it works on a copy outside the project).
+      - name: Start the check before delivery
+        if: steps.refusal.outputs.refused != 'true' && env.REVIEW_FIX == '1' && steps.prep.outputs.clone != 'true'
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          ANTHROPIC_BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
+          ANTHROPIC_AUTH_TOKEN: ${{ secrets.ANTHROPIC_AUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GPT_BASE_URL: ${{ secrets.GPT_BASE_URL }}
+          GPT_AUTH_TOKEN: ${{ secrets.GPT_AUTH_TOKEN }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+          CLAUDE_MODEL: ${{ steps.model.outputs.model }}
+          FALLBACK_MODELS: ${{ steps.model.outputs.fallbacks }}
+          PLATFORMS: ${{ inputs.platforms }}
+        run: python3 scripts/review-fix.py start work
+
       # Revise mode runs only the JeecgBoot gate (when there is a JeecgBoot module): other code is compiled by 打包.
       - name: Verify every gate (first attempt)
         id: verify1
@@ -482,6 +512,13 @@ jobs:
           PLATFORMS: ${{ inputs.platforms }}
           ONLY_JEECG: ${{ inputs.mode == 'revise' && '1' || '' }}
         run: scripts/verify-app.sh work "$RUNNER_TEMP/verify1.log"
+
+      # The code changes again: that check is dropped (and one job never runs two AIs at once). A new one follows below.
+      - name: Drop the check before delivery
+        if: steps.refusal.outputs.refused != 'true' && steps.verify1.outcome == 'failure' && env.REVIEW_FIX == '1' && steps.prep.outputs.clone != 'true'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python3 scripts/review-fix.py stop
 
       - name: Claude Code repairs the failing gate (one attempt)
         if: steps.refusal.outputs.refused != 'true' && steps.verify1.outcome == 'failure'
@@ -530,6 +567,28 @@ jobs:
           PLATFORMS: ${{ inputs.platforms }}
           ONLY_JEECG: ${{ inputs.mode == 'revise' && '1' || '' }}
         run: scripts/verify-app.sh work "$RUNNER_TEMP/verify2.log"
+
+      # Every gate passed. At most 8 minutes (scripts/review-fix.py TOTAL_SECS); whatever goes wrong here, the version that
+      # passed the gates is delivered. Its AI usage is in logs of its own: not in agent.raw.log, so the user does not pay it.
+      - name: Fix clear errors once before delivery
+        if: steps.refusal.outputs.refused != 'true' && env.REVIEW_FIX == '1' && steps.prep.outputs.clone != 'true'
+        continue-on-error: true
+        timeout-minutes: 11
+        env:
+          ANTHROPIC_BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
+          ANTHROPIC_AUTH_TOKEN: ${{ secrets.ANTHROPIC_AUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GPT_BASE_URL: ${{ secrets.GPT_BASE_URL }}
+          GPT_AUTH_TOKEN: ${{ secrets.GPT_AUTH_TOKEN }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+          CLAUDE_MODEL: ${{ steps.model.outputs.model }}
+          FALLBACK_MODELS: ${{ steps.model.outputs.fallbacks }}
+          PLATFORMS: ${{ inputs.platforms }}
+        run: python3 scripts/review-fix.py finish work
+      - name: Undo a fix that was cut off
+        if: always() && steps.refusal.outputs.refused == 'false' && env.REVIEW_FIX == '1' && steps.prep.outputs.clone != 'true'
+        run: python3 scripts/review-fix.py settle work
 
       # 打包自动修复: only the files the compile errors name (and build configuration) may have changed.
       - name: Pack fix guard
@@ -632,6 +691,13 @@ jobs:
           SOURCE_WARN_FILES=5000 SOURCE_WARN_MB=200 SOURCE_MAX_MB=300 SOURCE_FAIL_JSON="$RUNNER_TEMP/too-big.json" \
             python3 scripts/source-size-check.py "$SLUG"
           zip -qr source.zip "$SLUG" -x '*/node_modules/*' '*/target/*' '*/.DS_Store'
+
+      # Into the site's private storage: screenshots.yml scores with it instead of reviewing the same version again.
+      - name: Keep the check for the score
+        if: steps.refusal.outputs.refused != 'true' && env.REVIEW_FIX == '1' && steps.prep.outputs.clone != 'true'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: python3 scripts/review-fix.py keep source.zip
 
       # A native Android project without a desktop/ part builds only the APK: windows / macos never ask for a runner.
       # Same rule as scripts/publish.py; if the check itself fails, those jobs start and skip their steps as before.

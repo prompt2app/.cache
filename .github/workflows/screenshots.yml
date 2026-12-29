@@ -15,6 +15,9 @@
 #   native   a native Android project (Gradle, no Tauri; agent/CLAUDE.md "Native Android project") has no web front end:
 #            its debug APK is built (scripts/android-native-check.sh), installed on an Android emulator, and Claude
 #            Code drives it with adb instead (agent/SCREENSHOTS-ANDROID.md).
+#   reuse    a new app was already reviewed before delivery (build-app.yml, scripts/review-fix.py) and nothing changed since:
+#            that review and its screenshots go back, no second AI run. After a fix the delivered version is reviewed here
+#            as usual, with a note of what the first review found.
 # Never touches the job's status: a failed run just leaves the app without (new) screenshots.
 name: screenshots
 run-name: "shots ${{ inputs.job_id }}"
@@ -93,6 +96,18 @@ jobs:
           test -f "$top/app.json" || { echo "no app.json in the source zip"; exit 1; }
           mv "$top" ws/app
 
+      - name: Take the review made before delivery
+        # Same key rule as the step above: nothing of the app has run yet.
+        id: early
+        if: inputs.review == '1' && vars.DISABLE_REVIEW_FIX != '1'
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          CALLBACK_URL: ${{ inputs.callback_url }}
+          CALLBACK_SECRET: ${{ secrets.CALLBACK_SECRET }}
+          MODEL_INPUT: ${{ inputs.model }}
+        run: python3 -I scripts/review-fix.py take "dl/$SOURCE_ASSET" ws >> "$GITHUB_OUTPUT"
+
       - name: App kind
         id: kind
         run: |
@@ -103,12 +118,14 @@ jobs:
           fi
 
       - uses: pnpm/action-setup@v4
+        if: steps.early.outputs.reused != 'true'
         with: { version: 10 }
       - uses: actions/setup-node@v4
+        if: steps.early.outputs.reused != 'true'
         with: { node-version: 22 }
 
       - name: Get the site
-        if: steps.kind.outputs.native != 'true'
+        if: steps.kind.outputs.native != 'true' && steps.early.outputs.reused != 'true'
         run: |
           set -euo pipefail
           if [ -n "$SITE_ASSET" ]; then
@@ -130,7 +147,7 @@ jobs:
           ls ws/site | head
 
       - name: Install Playwright
-        if: steps.kind.outputs.native != 'true'
+        if: steps.kind.outputs.native != 'true' && steps.early.outputs.reused != 'true'
         run: |
           mkdir -p ws/tool && cd ws/tool
           npm init -y >/dev/null
@@ -206,6 +223,7 @@ jobs:
           sleep 8; adb shell pidof "$pkg" || { adb logcat -d -b crash | tail -n 40; echo "::warning::the app is not running after start"; }
 
       - name: Claude Code takes the screenshots
+        if: steps.early.outputs.reused != 'true'
         env:
           ANTHROPIC_BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
           ANTHROPIC_AUTH_TOKEN: ${{ secrets.ANTHROPIC_AUTH_TOKEN }}
@@ -247,6 +265,7 @@ jobs:
           if [ "$REVIEW" = "1" ]; then
             jq -r '.inputs.request_b64 // ""' "$GITHUB_EVENT_PATH" | base64 -d > ws/REQUEST.md 2>/dev/null || : > ws/REQUEST.md
             task="take the screenshots of this app and review it (VIEWPORT=$VIEWPORT, REVIEW=1)."; turns=$((turns + 20))
+            if [ -f ws/EARLIER.md ]; then task="$task Read EARLIER.md as well: what a check before delivery found."; fi
           fi
           { printf '\n\n'; cat agent/efficiency.md; } >> ws/CLAUDE.md
           cd ws

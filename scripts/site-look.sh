@@ -10,18 +10,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 work="${1:?work dir}"; round="${2:-1}"; tmp="${RUNNER_TEMP:-/tmp}"
 prompt="$tmp/look-prompt.txt"; rm -f "$prompt"
 [ -f "$work/uniapp/package.json" ] || exit 1
-python3 -I - "$work" <<'PY' || exit 1
-import pathlib, re, sys
-names = ("大图沉浸|杂志画报|科技产品|稳重企业|温馨小店|极简留白|暗色高级|活力撞色|Full-bleed photo|Magazine|Tech product|Corporate|Cozy shop|"
-         "Minimal|Dark luxury|Color pop|写真メイン|マガジン|テックプロダクト|コーポレート|ぬくもりショップ|ミニマル|ダークラグジュアリー|カラーポップ|"
-         "site-(?:photo|magazine|tech|company|shop|minimal|luxury|pop)")
-text = ""
-for name in ("REQUEST.md", "README.md", "uniapp/README.md"):
-    p = pathlib.Path(sys.argv[1], name)
-    if p.is_file():
-        text += p.read_text(encoding="utf-8", errors="replace") + "\n"
-sys.exit(0 if re.search(r"(?:界面主题|UI theme|UIテーマ)\W{0,6}(?:" + names + ")", text) else 1)
-PY
+python3 -I "$here/is-website.py" "$work" || exit 1
 
 out="$tmp/look"; rm -rf "$out"
 # The build runs code the AI wrote: without this step's keys.

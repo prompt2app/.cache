@@ -5,6 +5,8 @@
 # Env:    ONLY_JEECG=1  a revision: run only the front-end build (pnpm build), the JeecgBoot gate, the Windows type
 #                       check (scripts/win-check.sh) and the Android plugin compile check (scripts/android-check.sh);
 #                       the other gates run when the user packages
+#         ONLY_FRONT=1  the fix before delivery (scripts/review-fix.py) changed nothing but the Tauri app's front end after
+#                       every gate had passed: only the front end is built (and its tests run) again
 #         PLATFORMS  requested platforms (windows,macos,android,h5,weixin). Desktop/Android ids select the
 #                    Tauri gates, h5/weixin select the uni-app gates. Unset means the three desktop/mobile ones.
 # Exit 0 only when all gates pass. On failure the log holds the failing gate and its output,
@@ -173,6 +175,10 @@ fi
 # A JeecgBoot module: merged into the official source, compiled, SQL run, started, APIs called (verify-jeecg.sh).
 if $has_jeecg; then
   gates+=("bash '$here/verify-jeecg.sh' \"\$PWD\"")
+fi
+
+if [ "${ONLY_FRONT:-}" = "1" ] && $want_tauri; then
+  gates=("pnpm install --no-frozen-lockfile" "CI=1 pnpm build" "CI=1 pnpm run --if-present test")
 fi
 
 for gate in ${gates[@]+"${gates[@]}"}; do
