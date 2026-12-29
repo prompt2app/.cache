@@ -140,7 +140,7 @@ def main():
                 part.save(f)
                 files.append(str(f))
             if i == 0 and kind == "pc" and info["photos"] < 3:
-                problems.append(f"{route}: only {info['photos']} photos on the home page (a website needs 5-9 real ones; fine only for site-tech, which shows the product's screens)")
+                problems.append(f"{route}: only {info['photos']} photos on the home page (a website lives on real photos; fine only for site-tech, which shows the product's screens)")
 
         for i, route in enumerate(routes[:5]):
             shoot(i, route, "pc", 1280, 800, 8, 2)

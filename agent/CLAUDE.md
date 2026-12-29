@@ -282,10 +282,10 @@ bash "$GEN_IMAGE" "<detailed prompt>" <out.png> [1024x1024|1536x1024|1024x1536]
 ```
 
 - It takes 15-40 s and writes a PNG of about 1-1.6k px; **the exact size can differ from the one asked for**,
-  so always resize / crop it with Pillow to the size you need. Each job may generate about 12 pictures: spend
+  so always resize / crop it with Pillow to the size you need. There is no limit on the number of pictures, but each takes its time: spend
   them on what users see (app icon first), and generate pictures one at a time (not in parallel).
 - **Use it for:** the app icon of a new app (always try it first, see the icon steps below; a revision keeps
-  the existing icon unless the request asks for a new one), a website's photos (5–9, see "Websites"), and where the design really
+  the existing icon unless the request asks for a new one), a website's photos (as many as its pages need, see "Websites"), and where the design really
   benefits from a picture: an onboarding / empty-state / login illustration, a header or hero image, sample
   cover art in a demo. Not for small UI icons (use an icon set or SVG) and never for photos of real people,
   brands or logos of others.
