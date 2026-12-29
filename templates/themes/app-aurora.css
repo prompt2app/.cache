@@ -210,6 +210,6 @@ textarea.t-input,.t-input.area{height:auto;min-height:100px;padding:12px 16px;li
 /* ===== 主题自己的细节 ===== */
 .t-app{position:relative;isolation:isolate}
 .t-app::before{content:"";position:fixed;z-index:-1;left:0;right:0;top:0;bottom:0;pointer-events:none;background:var(--page-bg)}
-.t-tab.add{position:relative;font-size:0;gap:0}
+@media (max-width:899px){.t-tab.add{position:relative;font-size:0;gap:0}}
 @media (max-width:899px){.t-tab.add .t-tab-icon{width:60px;height:60px;margin-top:-30px;border-radius:50%;color:#fff;background:radial-gradient(circle at 32% 26%,#b8f4ff,#22c9ff 26%,#7b4dff 62%,#f0389c);box-shadow:0 0 0 5px #0e0c1f,0 0 30px rgba(123,77,255,.8)}}
 .t-seg{box-sizing:border-box;min-height:38px;padding:6px 8px}

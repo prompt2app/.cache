@@ -168,11 +168,15 @@ together; build yours the same way.
   `biz-classic`; office, HR, admin → `biz-fresh`; customers, members, service, teamwork → `biz-glass`; projects, tech teams
   → `biz-modern`; education, shops, food, children, pets → `biz-clay`; data analysis, operations, AI, content →
   `biz-aurora`; hotels, property, clubs, jewelry, travel → `biz-frost`; monitoring, IT operations, IoT, security, wall
-  displays → `biz-dark`; nothing fits → `biz-classic`. 液态玻璃 / Liquid Glass is `biz-glass` in a business system and
-  `app-liquid` in an app. Any other app takes an `app-*` kit: tools, productivity,
-  notes, records, bookkeeping, health, daily life → `app-liquid`; children, learning, games' companion apps, playful or
-  colorful brands → `app-bright`; wealth, membership, luxury, premium services → `app-premium`; nothing fits →
-  `app-liquid`. `app-ios` and `app-material` only when the request names them. Write the choice in one line in
+  displays → `biz-dark`; nothing fits → `biz-classic`. Three names exist in both groups: 液态玻璃 / Liquid Glass, 柔和立体 / Soft clay and 极光 / Aurora are
+  `biz-glass`, `biz-clay`, `biz-aurora` in a business system and `app-liquid`, `app-clay`, `app-aurora` in an app.
+  Any other app takes the `app-*` kit of its use: tools, productivity, notes, records, bookkeeping, daily life →
+  `app-liquid`; health, meditation, sleep, habits, mother and baby → `app-soft`; reading, diary, journals, poetry,
+  receipts, older users → `app-paper`; children, learning, playful or colorful brands → `app-bright`; pets, food, baking,
+  family, reward check-ins → `app-clay`; AI assistants, music, social, creative tools, night use → `app-aurora`; beauty,
+  fashion, outfits, photography → `app-holo`; esports, collectible toys, geek tools → `app-neon`; wealth, membership,
+  luxury, premium services → `app-premium`; nothing fits → `app-liquid`. `app-ios` and `app-material` only when the
+  request names them. Write the choice in one line in
   `README.md` ("界面主题：…").
 - **Where it applies.** Every screen of a Tauri app (desktop and Android: the kit turns the bottom tab bar
   into a side rail on wide windows), every uni-app page (use the `.uni.css` file), and the uni-app front end
@@ -225,7 +229,7 @@ together; build yours the same way.
   hides the note. So the first look — and the website preview — already shows what the app can do.
 - The platform rules still apply (Part A / Part B): no web fonts or assets from a CDN (the kits use system
   font stacks), only CSS that works in a mini-program for uni-app pages, light and dark mode for Tauri (the
-  light `app-*` kits switch by themselves; `biz-dark`, `biz-aurora`, `biz-frost` and `app-premium` are dark only, which is fine).
+  light `app-*` kits switch by themselves; `biz-dark`, `biz-aurora`, `biz-frost`, `app-premium`, `app-aurora` and `app-neon` are dark only, which is fine).
 - **Revisions keep the theme.** A revision keeps the kit the app already uses (look for `theme.css` and the
   README line). Switch to another kit only when the request asks for a new theme or a `界面主题：` line names
   a different one: then replace the theme file and fix whatever the new kit's classes need. An app made

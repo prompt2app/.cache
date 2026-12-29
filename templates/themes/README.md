@@ -30,11 +30,17 @@
 |---|---|---|---|---|
 | `app-bright` | 明亮活泼 | Vibrant | 明るくポップ | 儿童、学习、陪伴、色彩活泼的大众 App；渐变主卡、彩色入口、悬浮胶囊底栏 |
 | `app-liquid` | 液态玻璃 | Liquid Glass | リキッドガラス | iOS 26 风：很浅的冷色底、悬浮玻璃胶囊底栏、「+」是右边单独的玻璃圆钮、大圆角。工具、效率、笔记、记账、生活、健康；**拿不准时用它** |
+| `app-soft` | 柔光渐变 | Soft gradient | やわらかグラデーション | 健康、冥想、睡眠、习惯打卡、母婴；鼠尾草绿到雾蓝的弧形头图、低饱和、大留白 |
+| `app-paper` | 暖纸护眼 | Warm paper | あたたかい紙 | 阅读、日记、手账、诗词、票据、中老年用户；微黄纸色、墨绿强调、虚线分隔、主卡像票据，没有阴影和渐变 |
+| `app-clay` | 柔和立体 | Soft clay | やわらか立体 | 宠物、美食、烘焙、亲子、打卡奖励；浅紫底、果冻般的立体卡片、糖果色图标、按下回弹 |
+| `app-aurora` | 极光 | Aurora | オーロラ | AI 助手、音乐、社交、创作、夜间使用；近黑紫底、青紫粉极光、底栏中间发光圆球（只有深色） |
+| `app-holo` | 全息镭射 | Holographic | ホログラム | 美妆、时尚、穿搭、会员卡、摄影；银白底，珠光只用在主卡、描边和选中态 |
+| `app-neon` | 赛博霓虹 | Cyber neon | サイバーネオン | 电竞、潮玩、极客工具；黑紫底、品红加电光青、斜切角、发光描边（只有深色） |
 | `app-ios` | iOS 简约 | iOS minimal | iOS シンプル | 用户在网站上选了或请求里点名时用，不自动选；工具、效率、笔记、设置类；大标题、分组列表、系统色图标、毛玻璃底栏 |
 | `app-material` | Material 3 | Material 3 | Material 3 | 只在请求里点名时用（网站上已不再提供）；安卓用户为主的工具、健康、出行；色调卡片、悬浮按钮、药丸导航 |
 | `app-premium` | 暗黑高级 | Dark premium | ダークプレミアム | 理财、会员、奢侈品、高端服务；近黑底、香槟金、细描边（只有深色） |
 
-`app-bright`、`app-liquid`、`app-ios`、`app-material` 自带深色版本，跟随系统深浅色（`prefers-color-scheme`）。
+`app-bright`、`app-liquid`、`app-soft`、`app-paper`、`app-clay`、`app-holo`、`app-ios`、`app-material` 自带深色版本，跟随系统深浅色（`prefers-color-scheme`）。
 
 ## 怎么引入
 
@@ -47,6 +53,7 @@
   `app-material` 改 `--m-*`，其他主题改 `--primary/--primary-fill/--link`；在自己的样式文件里覆盖。
 - 自己写的样式（页面布局、特殊组件）里的颜色、圆角、阴影一律用主题变量（`var(--card)`、`var(--r-card)`……），
   不要写死颜色，这样换主题时整体一起换。
+- `app-neon` 的卡片用 `clip-path` 切角，超出卡片的内容（下拉、角标、气泡）会被裁掉，要放到卡片外面；`app-holo` 的主按钮是浅色，按钮文字用 `var(--on-primary)`。
 
 ## 组件类一览
 
@@ -88,7 +95,7 @@
 - 卡片：`t-card`；按钮：`t-btn` `.primary` `.block` `.sm`；表单：`t-field` > `t-label` + `t-input`
 - 分段选择：`t-segment` > `t-seg.on`；标签：`t-tag.ok/.warn/.err`；进度：`t-progress` > `t-progress-bar`
 - 空状态：`t-empty` > `t-empty-icon` `t-empty-title`
-- 底部导航：`t-tabbar` > `t-tab.on`（`t-tab-icon` + 文字），中间大按钮用 `t-tab.add`；Material 3 用 `t-fab` 代替；`app-liquid` 自带状态栏和底栏后面的滚动渐隐，自己不用再做，并会把 `t-tab.add` 自动挪到底栏右边成单独圆钮（写法不变，除它以外最多 4 项）
+- 底部导航：`t-tabbar` > `t-tab.on`（`t-tab-icon` + 文字），中间大按钮用 `t-tab.add`；Material 3 用 `t-fab` 代替；所有 App 主题都自带状态栏后面的滚动渐隐，自己不用再做；`app-liquid` 会把 `t-tab.add` 自动挪到底栏右边成单独圆钮（写法不变，除它以外最多 4 项）
 - 电脑窗口（≥900px）里底部导航自动变成左侧导航栏，内容加宽，不用另写。
 
 - 自己写的底部弹层：背景用 `var(--sheet-bg, var(--bg))`，上边圆角用 `var(--r-sheet, 20px)`，加 `backdrop-filter:blur(30px)`；`app-liquid` 下就是玻璃弹层。

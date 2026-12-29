@@ -32,6 +32,6 @@
 .t-demo-note{border-radius:0}
 .t-demo-note button{border-radius:0}
 .t-tab.on .t-tab-icon{filter:drop-shadow(0 0 7px rgba(46,242,255,.9))}
-.t-tab.add{font-size:0;gap:0}
-.t-tab.add .t-tab-icon{width:48px;height:48px;color:#fff;background:linear-gradient(100deg,#e01cb9,#6a1fd6);clip-path:var(--cut-s)}
+@media (max-width:899px){.t-tab.add{font-size:0;gap:0}}
+@media (max-width:899px){.t-tab.add .t-tab-icon{width:48px;height:48px;color:#fff;background:linear-gradient(100deg,#e01cb9,#6a1fd6);clip-path:var(--cut-s)}}
 .t-seg{box-sizing:border-box;min-height:38px;padding:6px 8px}
