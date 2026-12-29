@@ -1646,13 +1646,13 @@ jobs:
           fi
 
       # AI宣传片: the pack's render.py draws every frame in headless Chromium (Playwright); numpy / scipy for the voice,
-      # music and mouth data. Before the runner is locked (the browser's system libraries need sudo).
+      # music and mouth data; OpenCV / pypinyin for the presenter's mouth and eyes. Before the runner is locked (the browser's system libraries need sudo).
       - name: Tools for AI宣传片 (Playwright, Chromium)
         if: steps.prep.outputs.tier == 'promo'
         run: |
-          timeout 600 python3 -m pip install --quiet --break-system-packages playwright numpy scipy imageio-ffmpeg || { touch "$RUNNER_TEMP/tools-failed"; exit 1; }
+          timeout 600 python3 -m pip install --quiet --break-system-packages playwright numpy scipy imageio-ffmpeg opencv-python-headless pypinyin || { touch "$RUNNER_TEMP/tools-failed"; exit 1; }
           timeout 600 python3 -m playwright install --with-deps chromium >/dev/null || { touch "$RUNNER_TEMP/tools-failed"; exit 1; }
-          python3 -c "import playwright, numpy, scipy; print('promo tools ok')"; date +%T
+          python3 -c "import playwright, numpy, scipy, cv2, pypinyin; print('promo tools ok')"; date +%T
 
       - name: Resolve model
         id: model
