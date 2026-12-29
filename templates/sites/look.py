@@ -23,6 +23,13 @@ function look(f){var d=f.contentDocument,w=f.contentWindow,p=[],seen={};
     var c=w.getComputedStyle(e);if(e.closest("uni-input,uni-textarea"))return;
     if(/outset|inset/.test(c.borderTopStyle)||(e.tagName=="BUTTON"&&c.backgroundColor=="rgb(239, 239, 239)"))add("still has the browser's default look (no style reached it): "+name(e))});
   d.querySelectorAll("img").forEach(function(i){if(i.complete&&!i.naturalWidth&&i.getAttribute("src"))add("picture does not load: "+i.getAttribute("src").slice(0,120))});
+  // Goods, cases, articles …: three or more alike with a picture each, and nothing to click in them.
+  function opens(e){for(var x=e,i=0;x&&i<3;x=x.parentElement,i++)if(/^(A|BUTTON|UNI-BUTTON|UNI-NAVIGATOR)$/.test(x.tagName)||x.getAttribute("role")=="button"||w.getComputedStyle(x).cursor=="pointer")return true;
+    return [].some.call(e.querySelectorAll("*"),function(x){return /^(A|BUTTON|UNI-BUTTON|UNI-NAVIGATOR)$/.test(x.tagName)||w.getComputedStyle(x).cursor=="pointer"})}
+  var groups={};d.querySelectorAll("img,uni-image").forEach(function(i){var r=i.getBoundingClientRect();if(r.width<90||r.height<70)return;
+    for(var e=i.parentElement,k=0;e&&k<5&&e!=d.body;e=e.parentElement,k++){var same=[].filter.call(e.parentElement?e.parentElement.children:[],function(s){return s.tagName==e.tagName&&s.className==e.className&&s.querySelector("img,uni-image")&&(s.innerText||"").trim()});
+      if(same.length>=3){if(!opens(e))groups[e.tagName+"."+e.className]=[e,same.length];break}}});
+  Object.keys(groups).forEach(function(g){add(groups[g][1]+" cards with a picture, and a click on them does nothing (open a detail view; clickable things have cursor:pointer): "+name(groups[g][0]))});
   var text=(d.body.innerText||"").trim();if(text.length<40)add("the page is almost empty");
   return{h:Math.max(d.documentElement.scrollHeight,d.body.scrollHeight),problems:p,photos:[].filter.call(d.querySelectorAll("img,uni-image>div"),function(e){var r=e.getBoundingClientRect();return r.width>=120&&r.height>=90}).length}}
 frame(0,function(f){var r;try{r=look(f)}catch(e){r={h:H,problems:["could not look into the page: "+e],photos:0}}
