@@ -1,0 +1,68 @@
+/* iOS 液态玻璃 liquid：iOS 26 风。很浅的冷色底，悬浮玻璃胶囊底栏（「+」是右边单独的玻璃圆钮）、玻璃圆按钮、大圆角。玻璃只用在导航、按钮、
+   分段切换和弹层上；列表和卡片接近不透明，保证看得清。适合工具、效率、笔记、生活、健康类 App。 */
+:root{
+  --ch1:#ff8d28;--ch2:#0088ff;--ch3:#ff2d55;--ch4:#8b5cf6;--ch5:#30b85a;
+  --glass:rgba(255,255,255,.58);--glass-solid:rgba(250,251,255,.94);--glass-blur:blur(22px) saturate(180%);
+  --glass-edge:inset 0 0 0 .5px rgba(255,255,255,.9),inset 1px 1.5px 1px rgba(255,255,255,.95),inset -1px -1px 1px rgba(255,255,255,.6);
+  --glass-drop:0 0 0 .5px rgba(30,50,100,.08),0 10px 30px rgba(30,50,100,.16);
+  --blob-1:rgba(120,180,255,.3);--blob-2:rgba(178,160,255,.19);--blob-3:rgba(130,205,240,.2);
+  --font:-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;--side:16px;
+  --bg:#eef2f9;--text:#0b0d12;--title:#0b0d12;--muted:#6a6f7d;--label:#3c404b;--placeholder:#a4a9b6;--link:#0072e5;--ok:#1f9d49;--err:#e5342b;--warn:#c96a00;
+  --ok-bg:rgba(48,184,90,.15);--err-bg:rgba(255,59,48,.12);--warn-bg:rgba(255,141,40,.16);--chip-soft:rgba(0,136,255,.1);--track:rgba(90,105,140,.15);
+  --h1:34px;--h1-w:700;--h1-ls:.2px;--h2:20px;--h2-w:700;--avatar-bg:var(--glass);--avatar-text:#0072e5;--back-bg:var(--glass);--back-shadow:var(--glass-edge),var(--glass-drop);
+  --r-hero:30px;--hero-bg:linear-gradient(150deg,rgba(255,255,255,.94) 0%,rgba(255,255,255,.78) 55%,rgba(226,238,255,.82) 100%);--hero-text:#0b0d12;--hero-sub:#6a6f7d;--hero-value:#0b0d12;--hero-w:700;--hero-shadow:inset 0 0 0 .5px #fff,inset 0 1.5px 0 #fff,0 14px 34px rgba(40,70,140,.1);
+  --chip-bg:rgba(0,136,255,.1);--chip-text:#0062c7;--ring:#0088ff;--ring-track:rgba(0,136,255,.14);--ring-hole:#fafcff;--ring-text:#0b0d12;
+  --grid-gap:10px;--entry-pad:14px 4px 12px;--entry-align:center;--entry-text-align:center;--r-entry:24px;--entry-bg:rgba(255,255,255,.82);--entry-shadow:inset 0 0 0 .5px #fff,0 6px 18px rgba(40,70,140,.06);--r-icon:50%;
+  --c1:#fff;--c1-bg:linear-gradient(160deg,#ffae5e,#ff8420);--c2:#fff;--c2-bg:linear-gradient(160deg,#4db0ff,#0080f5);--c3:#fff;--c3-bg:linear-gradient(160deg,#ff7391,#ff2d55);--c4:#fff;--c4-bg:linear-gradient(160deg,#ad8bff,#7c4df0);--c5:#fff;--c5-bg:linear-gradient(160deg,#6ddc8b,#2fb85a);
+  --list-pad:4px 0;--r-list:26px;--list-bg:rgba(255,255,255,.86);--list-shadow:inset 0 0 0 .5px #fff,0 6px 18px rgba(40,70,140,.06);--item-gap:0;--item-pad:12px 16px;--r-item:0;--item-bg:transparent;--item-shadow:none;--item-icon:38px;--r-item-icon:50%;--item-title-w:500;--value-w:500;--sep-left:66px;--sep-h:.5px;--sep:rgba(60,70,100,.18);
+  --r-card:26px;--card:rgba(255,255,255,.86);--card-shadow:inset 0 0 0 .5px #fff,0 6px 18px rgba(40,70,140,.06);--card-border:0;
+  --r-btn:99px;--btn-bg:var(--glass);--btn-text:#0072e5;--btn-border:0;--primary-fill:linear-gradient(180deg,#2b9bff,#007ff0);--on-primary:#fff;--primary-shadow:inset 0 1px .5px rgba(255,255,255,.55),0 8px 20px rgba(0,120,240,.28);
+  --r-input:18px;--input-bg:rgba(255,255,255,.86);--input-border:.5px solid rgba(60,70,100,.14);
+  --seg-pad:4px;--r-seg:99px;--seg-bg:rgba(110,125,160,.14);--r-seg-item:99px;--seg-item-bg:transparent;--seg-item-shadow:none;--seg-on-bg:rgba(255,255,255,.94);--seg-on-text:#0b0d12;--seg-on-shadow:inset 0 1px 0 #fff,0 0 0 .5px rgba(30,50,100,.06),0 4px 12px rgba(30,50,100,.14);
+  --tab-inset:16px;--tab-bottom:22px;--tab-h:64px;--tab-pad-b:0px;--r-tab:32px;--tab-bg:transparent;--tab-shadow:none;--tab-border:0;--tab-text:#2b2f3a;--tab-on:#0072e5;
+  --fab-bottom:100px;--fab-bg:linear-gradient(180deg,#2b9bff,#007ff0);--fab-text:#fff;--fab-shadow:inset 0 1px .5px rgba(255,255,255,.55),0 8px 20px rgba(0,120,240,.3);
+  --rail-w:230px;--rail-bg:rgba(255,255,255,.5);--rail-border:.5px solid rgba(60,70,100,.14);--rail-on-bg:rgba(0,136,255,.12);--rail-on-text:#0072e5;
+  --toast-bg:rgba(28,32,42,.86);--toast-text:#fff;--sheet-bg:rgba(243,246,252,.88);--r-sheet:36px;
+}
+.t-app{position:relative;isolation:isolate}
+.t-app::before{content:"";position:fixed;left:0;right:0;top:0;bottom:0;z-index:-1;pointer-events:none;background:radial-gradient(75% 38% at 8% 0%,var(--blob-1),transparent),radial-gradient(70% 36% at 100% 22%,var(--blob-2),transparent),radial-gradient(90% 40% at 30% 100%,var(--blob-3),transparent)}
+.t-header{padding-top:calc(20px + env(safe-area-inset-top))}
+.t-back,.t-avatar{width:44px;height:44px;box-shadow:var(--glass-edge),var(--glass-drop);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+.t-entry-icon,.t-item-icon,.t-kpi-icon{box-shadow:inset 0 1px .5px rgba(255,255,255,.6)}
+.t-kpi{padding:14px 14px 13px}
+.t-kpi-icon{border-radius:50%}
+.t-seg{box-sizing:border-box;min-height:38px;padding:6px 8px}
+.t-btn{box-shadow:var(--glass-edge),var(--glass-drop)}
+.t-btn,.t-back,.t-tab,.t-fab{transition:transform .18s ease}
+.t-btn:active,.t-back:active,.t-tab:active,.t-fab:active{transform:scale(.95)}
+.t-fab{border-radius:28px}
+.t-demo-note{border-radius:20px}
+@media (max-width:899px){
+  .t-tabbar{padding:0 5px;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .t-tabbar::before{content:"";position:absolute;left:0;right:0;top:0;bottom:0;z-index:-1;border-radius:32px;background:var(--glass);box-shadow:var(--glass-edge),var(--glass-drop);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+  .t-tab{flex:1;height:54px;min-width:0;border-radius:27px;font-size:10.5px;font-weight:600;gap:1px}
+  .t-tab.on{background:var(--track)}
+  .t-tab.add{color:var(--link)}
+  .t-app::after{content:"";position:fixed;z-index:40;left:0;right:0;bottom:0;height:96px;pointer-events:none;background:linear-gradient(transparent,var(--bg) 78%)}
+  .t-app.no-tabbar::after{display:none}
+  .t-tabbar:has(.t-tab.add){right:90px}
+  .t-tabbar:has(.t-tab.add) .t-tab.add{position:absolute;left:calc(100% + 10px);top:0;width:64px;height:64px;border-radius:50%;flex:none;font-size:0;gap:0;color:#fff;background:var(--fab-bg);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.5),var(--fab-shadow)}
+  .t-tabbar:has(.t-tab.add) .t-tab.add .t-ic{width:28px;height:28px}
+}
+/* 不支持毛玻璃的老手机：换成接近不透明的底色 */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  :root{--glass:var(--glass-solid);--sheet-bg:var(--glass-solid)}
+}
+@media (prefers-reduced-transparency:reduce){:root{--glass:var(--glass-solid);--sheet-bg:var(--glass-solid)}}
+@media (prefers-color-scheme:dark){
+  :root{
+    --glass:rgba(52,58,74,.55);--glass-solid:rgba(36,40,52,.97);--glass-edge:inset 0 0 0 .5px rgba(255,255,255,.16),inset 1px 1px .5px rgba(255,255,255,.24);--glass-drop:0 10px 30px rgba(0,0,0,.45);
+    --blob-1:rgba(40,100,220,.34);--blob-2:rgba(110,70,210,.26);--blob-3:rgba(20,120,150,.24);
+    --bg:#07090f;--text:#f4f6fb;--title:#fff;--muted:#9aa1b2;--label:#d5d9e4;--placeholder:#626a7c;--link:#4aa8ff;--ok:#3fd46c;--err:#ff6259;--warn:#ffa14d;--track:rgba(160,175,210,.18);--chip-soft:rgba(64,160,255,.16);
+    --avatar-text:#7cc0ff;--hero-bg:linear-gradient(150deg,rgba(44,50,66,.9),rgba(26,30,42,.88) 60%,rgba(22,44,80,.85));--hero-text:#fff;--hero-sub:#9aa1b2;--hero-value:#fff;--hero-shadow:inset 0 0 0 .5px rgba(255,255,255,.14),0 14px 34px rgba(0,0,0,.35);
+    --chip-bg:rgba(64,160,255,.18);--chip-text:#8cc8ff;--ring:#2b9bff;--ring-track:rgba(255,255,255,.1);--ring-hole:#1b2130;--ring-text:#fff;
+    --entry-bg:rgba(30,34,46,.86);--entry-shadow:inset 0 0 0 .5px rgba(255,255,255,.09);--list-bg:rgba(30,34,46,.88);--list-shadow:inset 0 0 0 .5px rgba(255,255,255,.09);--card:rgba(30,34,46,.88);--card-shadow:inset 0 0 0 .5px rgba(255,255,255,.09);--sep:rgba(160,175,210,.18);
+    --btn-text:#7cc0ff;--input-bg:rgba(30,34,46,.88);--input-border:.5px solid rgba(255,255,255,.12);--seg-bg:rgba(120,130,160,.22);--seg-on-bg:rgba(110,120,148,.6);--seg-on-text:#fff;--seg-on-shadow:inset 0 .5px 0 rgba(255,255,255,.3);
+    --tab-text:#d5d9e4;--tab-on:#5cb2ff;--rail-bg:rgba(20,24,34,.7);--rail-border:.5px solid rgba(255,255,255,.1);--rail-on-bg:rgba(43,155,255,.2);--rail-on-text:#7cc0ff;--sheet-bg:rgba(20,24,34,.9);
+  }
+}

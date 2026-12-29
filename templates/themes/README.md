@@ -23,11 +23,12 @@
 | 文件 | 中文 | English | 日本語 | 适合 |
 |---|---|---|---|---|
 | `app-bright` | 明亮活泼 | Vibrant | 明るくポップ | 生活、学习、儿童、健康、记账等大众 App；渐变主卡、彩色入口、悬浮胶囊底栏 |
+| `app-liquid` | 液态玻璃 | Liquid Glass | リキッドガラス | iOS 26 风：很浅的冷色底、悬浮玻璃胶囊底栏、「+」是右边单独的玻璃圆钮、大圆角；工具、效率、笔记、生活、健康。**目前只在请求里点名时用**，没指定主题时先不要自动选它 |
 | `app-ios` | iOS 简约 | iOS minimal | iOS シンプル | 工具、效率、笔记、设置类；大标题、分组列表、系统色图标、毛玻璃底栏 |
 | `app-material` | Material 3 | Material 3 | Material 3 | 安卓用户为主的工具、健康、出行；色调卡片、悬浮按钮、药丸导航 |
 | `app-premium` | 暗黑高级 | Dark premium | ダークプレミアム | 理财、会员、奢侈品、高端服务；近黑底、香槟金、细描边（只有深色） |
 
-`app-bright`、`app-ios`、`app-material` 自带深色版本，跟随系统深浅色（`prefers-color-scheme`）。
+`app-bright`、`app-liquid`、`app-ios`、`app-material` 自带深色版本，跟随系统深浅色（`prefers-color-scheme`）。
 
 ## 怎么引入
 
@@ -81,9 +82,11 @@
 - 卡片：`t-card`；按钮：`t-btn` `.primary` `.block` `.sm`；表单：`t-field` > `t-label` + `t-input`
 - 分段选择：`t-segment` > `t-seg.on`；标签：`t-tag.ok/.warn/.err`；进度：`t-progress` > `t-progress-bar`
 - 空状态：`t-empty` > `t-empty-icon` `t-empty-title`
-- 底部导航：`t-tabbar` > `t-tab.on`（`t-tab-icon` + 文字），中间大按钮用 `t-tab.add`；Material 3 用 `t-fab` 代替
+- 底部导航：`t-tabbar` > `t-tab.on`（`t-tab-icon` + 文字），中间大按钮用 `t-tab.add`；Material 3 用 `t-fab` 代替；`app-liquid` 会把 `t-tab.add` 自动挪到底栏右边成单独圆钮（写法不变，除它以外最多 4 项）
 - 电脑窗口（≥900px）里底部导航自动变成左侧导航栏，内容加宽，不用另写。
 
+- 自己写的底部弹层：背景用 `var(--sheet-bg, var(--bg))`，上边圆角用 `var(--r-sheet, 20px)`，加 `backdrop-filter:blur(30px)`；`app-liquid` 下就是玻璃弹层。
+  `app-liquid` 的玻璃只用在导航、按钮、分段选择和弹层上，列表、卡片、表单直接用组件类，不要再给它们加毛玻璃
 - 小统计卡：`t-kpis`（3 列，`.cols-2`）> `t-kpi.c1..c5` > `t-kpi-icon` `t-kpi-label` `t-kpi-value`（`t-kpi-unit`）
 - 卡片标题：`t-card-head` > `t-card-title` `t-card-meta`；主卡底部小趋势线 `t-hero-spark`（`tCharts.spark(el, 数据, {color:"#fff"})`）
 - 示例数据提示：`t-demo-note` > 图标 + `<span>` 文字 + `<button>清空</button>`
