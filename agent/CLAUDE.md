@@ -144,8 +144,10 @@ together; build yours the same way.
   → `biz-modern`; education, shops, food, children, pets → `biz-clay`; data analysis, operations, AI, content →
   `biz-aurora`; hotels, property, clubs, jewelry, travel → `biz-frost`; monitoring, IT operations, IoT, security, wall
   displays → `biz-dark`; nothing fits → `biz-classic`. 液态玻璃 / Liquid Glass is `biz-glass` in a business system and
-  `app-liquid` in an app. Any other app picks the `app-*` kit that
-  fits it (the README says what each suits; `app-bright` when unsure). Write the choice in one line in
+  `app-liquid` in an app. Any other app takes an `app-*` kit: tools, productivity,
+  notes, records, bookkeeping, health, daily life → `app-liquid`; children, learning, games' companion apps, playful or
+  colorful brands → `app-bright`; wealth, membership, luxury, premium services → `app-premium`; nothing fits →
+  `app-liquid`. `app-ios` and `app-material` only when the request names them. Write the choice in one line in
   `README.md` ("界面主题：…").
 - **Where it applies.** Every screen of a Tauri app (desktop and Android: the kit turns the bottom tab bar
   into a side rail on wide windows), every uni-app page (use the `.uni.css` file), and the uni-app front end
