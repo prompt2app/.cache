@@ -12,6 +12,9 @@ they download). They must show what the app really does, so a visitor understand
                and run it with `node tool/shots.mjs` (from this directory).
 - `VIEWPORT`   in the environment: `phone` → 390×844, or `desktop` → 1280×800. Always `deviceScaleFactor: 2`,
                `locale: "zh-CN"`, `timezoneId: "Asia/Shanghai"`, `colorScheme: "light"` unless the app is dark by design.
+               **A landscape app** (a game or tool made to be held sideways: the request or README says 横屏, or at 390×844
+               it turns its picture 90°, or asks to rotate the phone): with `phone` use **844×390** for every
+               screenshot instead. Text must read upright in every picture you keep.
 
 ## What to produce
 
