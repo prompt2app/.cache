@@ -279,17 +279,31 @@ def upload_file(origin, job_id, path, tries=4):
 # ---------------------------------------------------------------- helpers
 
 
-def request_model(model):
+EFFORTS = ("high", "xhigh", "max")
+
+
+def effort_for(model, picked):
+    """The effort of "model:effort" (the Worker's `effort`, as MODEL_EFFORT in scripts/ai-env.sh) when it names this
+    model, else "": a fallback model keeps its own default."""
+    name, _, effort = str(picked or "").partition(":")
+    return effort if model and name == model and effort in EFFORTS else ""
+
+
+def request_model(model, effort=""):
     """The name the gateway is asked for: it picks Neon's thinking level by suffix (scripts/ai-env.sh). Dev-session
-    rounds are 修改, so high."""
-    return "gemini-4-neon-high" if model == "gemini-4-neon" else model
+    rounds are 修改, so high unless 「模型调度」 says xhigh."""
+    if model == "gemini-4-neon":
+        return "gemini-4-neon-xhigh" if effort == "xhigh" else "gemini-4-neon-high"
+    return model
 
 
-def child_env(extra=None, ai=False, model=None, high=False):
+def child_env(extra=None, ai=False, model=None, high=False, picked=""):
     """Environment for child processes. AI-written code (Claude Code, npm scripts) never sees CALLBACK_SECRET.
     model: the Claude Code run's model; DeepSeek uses its own API, GPT and Gemini use the gateway (as
     scripts/ai-env.sh does in build-app.yml). GPT_* themselves never reach a child.
-    high: the Worker asked for high effort on this round (Astra only, as ASTRA_HIGH in build-app.yml)."""
+    high: the Worker asked for high effort on this round (Astra only, as ASTRA_HIGH in build-app.yml).
+    picked: the round's "model:effort" (effort_for)."""
+    effort = effort_for(model, picked)
     env = dict(os.environ)
     gpt_url, gpt_token = env.pop("GPT_BASE_URL", ""), env.pop("GPT_AUTH_TOKEN", "")
     ds_key = env.pop("DEEPSEEK_API_KEY", "")
@@ -311,11 +325,13 @@ def child_env(extra=None, ai=False, model=None, high=False):
         env.pop("ANTHROPIC_API_KEY", None)
         for v in ("ANTHROPIC_DEFAULT_HAIKU_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL",
                   "ANTHROPIC_SMALL_FAST_MODEL", "CLAUDE_CODE_SUBAGENT_MODEL"):
-            env[v] = request_model(model)
+            env[v] = request_model(model, effort)
     if ai and str(model or "").startswith("gpt-"):
-        env["CLAUDE_CODE_EFFORT_LEVEL"] = "high" if high and model == "gpt-6.3-astra" else GPT_EFFORT
+        env["CLAUDE_CODE_EFFORT_LEVEL"] = effort or ("high" if high and model == "gpt-6.3-astra" else GPT_EFFORT)
     elif ai and model == "gemini-4-neon":
-        env["CLAUDE_CODE_EFFORT_LEVEL"] = "high"
+        env["CLAUDE_CODE_EFFORT_LEVEL"] = "xhigh" if effort == "xhigh" else "high"
+    elif ai and str(model or "").startswith("deepseek-") and effort == "max":
+        env["CLAUDE_CODE_EFFORT_LEVEL"] = "max"  # DeepSeek: low / high / max, high by default
     else:
         env.pop("CLAUDE_CODE_EFFORT_LEVEL", None)
     for v in ("ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY"):
@@ -789,6 +805,7 @@ class Session:
         picked = str(job.get("model") or "")
         self.round_model = picked if picked in ALLOWED_MODELS else ""
         self.round_high = job.get("astra_high") is True
+        self.round_effort = str(job.get("effort") or "")
         fb = job.get("fallback_models") if isinstance(job.get("fallback_models"), list) else []
         self.round_fallbacks = [m for m in fb if m in ALLOWED_MODELS and m != self.round_model][:3]
         if self.round_model in self.failed_models and self.round_fallbacks:
@@ -952,12 +969,12 @@ class Session:
         if self.claude_runs > 0:
             cmd.append("--continue")
         if model:
-            cmd += ["--model", request_model(model)]
+            cmd += ["--model", request_model(model, effort_for(model, getattr(self, "round_effort", "")))]
         cmd += speed_args(model)
         cmd += ["--dangerously-skip-permissions", "--max-turns", str(REVISE_MAX_TURNS) if watch_activity else "120",
                 "--output-format", "stream-json", "--verbose"]
         env = child_env({"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", **self.gen_image_env()}, ai=True, model=model,
-                        high=getattr(self, "round_high", False))
+                        high=getattr(self, "round_high", False), picked=getattr(self, "round_effort", ""))
         stopfile = raw_log.parent / "agent.stop"
         stopfile.unlink(missing_ok=True)
         raw_log.touch()

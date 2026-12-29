@@ -9,6 +9,13 @@
 #
 # Which one a job uses is decided by the prompt2app Worker (FACTORY_ENGINE) through the `model` input.
 # Empty secrets are unset, not exported as "": the CLI would use them as-is.
+#
+# MODEL_EFFORT ("gpt-6.3-astra:max", the workflow's `effort` input): the thinking effort 「模型调度」 set for that model.
+# It counts only while that model runs: a fallback model keeps its own default.
+effort=""
+case "${MODEL_EFFORT:-}" in
+  "${CLAUDE_MODEL:-none}":high|"${CLAUDE_MODEL:-none}":xhigh|"${CLAUDE_MODEL:-none}":max) effort="${MODEL_EFFORT##*:}" ;;
+esac
 case "${CLAUDE_MODEL:-}" in
   deepseek-*)
     if [ -z "${DEEPSEEK_API_KEY:-}" ]; then
@@ -21,7 +28,8 @@ case "${CLAUDE_MODEL:-}" in
     export ANTHROPIC_DEFAULT_HAIKU_MODEL="$CLAUDE_MODEL" ANTHROPIC_DEFAULT_SONNET_MODEL="$CLAUDE_MODEL" \
       ANTHROPIC_DEFAULT_OPUS_MODEL="$CLAUDE_MODEL" ANTHROPIC_SMALL_FAST_MODEL="$CLAUDE_MODEL" \
       CLAUDE_CODE_SUBAGENT_MODEL="$CLAUDE_MODEL"
-    unset CLAUDE_CODE_EFFORT_LEVEL
+    # DeepSeek takes low / high / max; its default is high.
+    if [ "$effort" = max ]; then export CLAUDE_CODE_EFFORT_LEVEL=max; else unset CLAUDE_CODE_EFFORT_LEVEL; fi
     ;;
   gpt-*)
     if [ -z "${GPT_BASE_URL:-}" ] || [ -z "${GPT_AUTH_TOKEN:-}" ]; then
@@ -33,7 +41,9 @@ case "${CLAUDE_MODEL:-}" in
     export ANTHROPIC_DEFAULT_HAIKU_MODEL="$CLAUDE_MODEL" ANTHROPIC_DEFAULT_SONNET_MODEL="$CLAUDE_MODEL" \
       ANTHROPIC_DEFAULT_OPUS_MODEL="$CLAUDE_MODEL" ANTHROPIC_SMALL_FAST_MODEL="$CLAUDE_MODEL" \
       CLAUDE_CODE_SUBAGENT_MODEL="$CLAUDE_MODEL"
-    if [ "$CLAUDE_MODEL" = gpt-6.3-astra ] && [ "${ASTRA_HIGH:-}" = true ]; then
+    if [ -n "$effort" ]; then
+      export CLAUDE_CODE_EFFORT_LEVEL="$effort"
+    elif [ "$CLAUDE_MODEL" = gpt-6.3-astra ] && [ "${ASTRA_HIGH:-}" = true ]; then
       export CLAUDE_CODE_EFFORT_LEVEL=high
     else
       export CLAUDE_CODE_EFFORT_LEVEL="${GPT_EFFORT:-medium}"
@@ -48,7 +58,7 @@ case "${CLAUDE_MODEL:-}" in
     unset ANTHROPIC_API_KEY
     if [ "$CLAUDE_MODEL" = gemini-4-neon ]; then
       # New apps think harder than 修改 (site owner, 2026-12-23). build-app.yml sets NEW_APP.
-      if [ "${NEW_APP:-}" = true ]; then
+      if [ "${NEW_APP:-}" = true ] || [ "$effort" = xhigh ]; then
         export CLAUDE_CODE_EFFORT_LEVEL=xhigh
       else
         export CLAUDE_CODE_EFFORT_LEVEL=high
@@ -67,7 +77,7 @@ case "${CLAUDE_MODEL:-}" in
     unset CLAUDE_CODE_EFFORT_LEVEL
     ;;
 esac
-unset GPT_BASE_URL GPT_AUTH_TOKEN DEEPSEEK_API_KEY
+unset GPT_BASE_URL GPT_AUTH_TOKEN DEEPSEEK_API_KEY effort
 # Claude Code compacts the conversation on its own once the context passes this many tokens (2026-12-06): every AI step
 # re-reads the whole context, so letting it grow to the model's limit made long runs very expensive.
 export CLAUDE_CODE_AUTO_COMPACT_WINDOW="${AUTO_COMPACT_WINDOW:-500000}"
