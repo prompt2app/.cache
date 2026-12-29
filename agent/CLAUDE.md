@@ -335,6 +335,18 @@ platform cannot do it, and never just write in the README how it could be done: 
   `Client::builder()` inside a command; keep `pool_idle_timeout` around 90 s and `tcp_keepalive` 30 s). The server is often 100 ms away and a new
   connection costs three to four round trips, so a client per request adds about half a second to every tap. A read (GET) that fails to
   connect or on a dropped idle connection may be retried once; a write must not be sent twice.
+- **A small Node server without docker-compose** (`server/index.mjs` on `node:http`, e.g. with `node:sqlite`) must run as it is on the
+  platform's own hosting (一键部署), which starts it from the project folder with `PORT`, `HOST` and `DATA_DIR` set:
+  - **The project folder is read-only there; only `DATA_DIR` can be written and is backed up.** Every file the server writes (database,
+    uploads, keys, logs) goes into `process.env.DATA_DIR`; when it is unset, into a `data/` folder in the project, created at start. Never
+    open a database by a bare name like `'whale.db'` (that is the working folder), and never fall back to a temporary folder: the data
+    would be lost. A variable of your own (`DB_FILE`) may override it but must not be needed. When revising an app already in use, keep
+    finding its existing database file.
+  - **Opening the address in a browser must show the website** when the app has one (`uniapp/`): for GET / HEAD the server serves
+    `uniapp/dist/build/h5` when that folder exists (index.html at `/`; no path outside the folder), with no extra switch to turn on, and
+    the API stays under `/api/`. When the folder is missing the server still starts and serves the API; the platform builds the website.
+    `static/config.js` with an empty `apiBaseUrl` is served with `apiBaseUrl = "/api"` (or whatever base the front end needs), so the
+    page is connected and not in demo mode. Say both in `docs/DEPLOYMENT.md`.
 - Write the backend so it compiles and runs with its usual tools, with its schema SQL, configuration example and
   start instructions (see "Project documentation"). You cannot run it here; if its build tool is available
   (`mvn`, `node`, `python3 -m py_compile`), a quick compile / syntax check is welcome (not for a revision, see
