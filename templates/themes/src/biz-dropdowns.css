@@ -1,15 +1,17 @@
 /* H5: uni-app rewrites button selectors to uni-button, but tTheme renders native buttons. */
 .t-theme-menu [role="menuitemradio"] {
-  display:flex; align-items:center; gap:10px; height:36px; padding:0 10px;
-  border:0; border-radius:var(--r-sm); background:transparent; color:var(--text);
-  font:inherit; font-size:14px; text-align:left; cursor:pointer;
+  display:flex; flex-direction:column; align-items:stretch; gap:7px; height:auto; min-width:0; padding:0; margin:0;
+  border:0; background:transparent; color:var(--muted); font:inherit; font-size:13px; line-height:1.3; text-align:center; cursor:pointer;
 }
-.t-theme-menu [role="menuitemradio"]:focus-visible { outline:2px solid var(--primary); outline-offset:-2px }
-.t-theme-menu [role="menuitemradio"]:hover { background:var(--row-hover) }
-.t-theme-menu [role="menuitemradio"].on { background:var(--focus-ring); color:var(--primary); font-weight:600 }
-.t-theme-menu [role="menuitemradio"].on::after {
-  content:""; margin-left:auto; width:6px; height:6px; border-radius:50%; background:currentColor;
-}
+.t-theme-menu [role="menuitemradio"] svg { display:block; width:100%; height:auto; border-radius:8px; box-shadow:0 0 0 1px var(--line) }
+.t-theme-menu [role="menuitemradio"]:hover { color:var(--text) }
+.t-theme-menu [role="menuitemradio"]:hover svg { box-shadow:0 0 0 1px var(--muted) }
+.t-theme-menu [role="menuitemradio"].on { color:var(--text); font-weight:600 }
+.t-theme-menu [role="menuitemradio"].on svg { box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--primary) }
+.t-theme-menu [role="menuitemradio"]:focus-visible { outline:2px solid var(--primary); outline-offset:4px; border-radius:8px }
+
+/* uni-app: the wrapper of an input inside t-input never brings its own background. */
+.t-input uni-input, .t-input uni-textarea { background:transparent }
 
 /* Match uni-app's desktop selector breakpoint. Leave touch wheels and date pickers alone. */
 @media screen and (min-width:500px) and (min-height:500px) {

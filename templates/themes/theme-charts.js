@@ -168,7 +168,7 @@
       var list = H("div", "t-ch-list", wrap);
       data.forEach(function (d, i) {
         var it = H("div", "t-ch-li", list), pct = total ? Math.round((+d.value || 0) * 1000 / total) / 10 : 0;
-        it.innerHTML = '<i style="background:' + color(el, d.color, i, pal) + '"></i><span>' + esc(d.name) + "</span><em>" + pct + "%</em><b>" + esc(val(o, d.value)) + "</b>";
+        it.innerHTML = '<i style="background:' + color(el, d.color, i, pal) + '"></i><span>' + esc(d.name) + "</span>" + (w < 370 ? "" : "<em>" + pct + "%</em>") + "<b>" + esc(val(o, d.value)) + "</b>";
       });
     });
   }
@@ -210,12 +210,24 @@
   }
 
   // ---------- 主题切换 ----------
+  // th: the thumbnail in the menu: page, menu, card, accent, line; nav: where the menu is (top / side / rail).
   var THEMES = [
-    { id: "biz-dark", zh: "暗色科技", en: "Dark tech", sw: "linear-gradient(135deg,#070b17 50%,#22d3ee 50%)" },
-    { id: "biz-classic", zh: "经典后台", en: "Classic admin", sw: "linear-gradient(135deg,#0f1f3d 50%,#1677ff 50%)" },
-    { id: "biz-modern", zh: "简洁现代", en: "Clean modern", sw: "linear-gradient(135deg,#fafafa 50%,#18181b 50%)" },
-    { id: "biz-fresh", zh: "清新企业", en: "Fresh business", sw: "linear-gradient(135deg,#ffffff 50%,#3370ff 50%)" }
+    { id: "biz-dark", zh: "暗色科技", en: "Dark tech", nav: "top", th: ["#070b17", "#0d1526", "#131d33", "#22d3ee", "#33415c"] },
+    { id: "biz-classic", zh: "经典后台", en: "Classic admin", nav: "side", th: ["#f3f5f9", "#0f1f3d", "#ffffff", "#1677ff", "#d5dbe6"] },
+    { id: "biz-modern", zh: "简洁现代", en: "Clean modern", nav: "side", th: ["#ffffff", "#f1f1f3", "#f7f7f8", "#18181b", "#d4d4d8"] },
+    { id: "biz-fresh", zh: "清新企业", en: "Fresh business", nav: "rail", th: ["#eaf0fd", "#ffffff", "#ffffff", "#3370ff", "#cfdaf3"] }
   ];
+  function thumb(t) {
+    var c = t.th, top = t.nav === "top", w = top ? 0 : t.nav === "rail" ? 14 : 32, x = w + 8, W = 128 - x - 8, y = top ? 20 : 9, s = "";
+    function R(x, y, w, h, f, rx) { s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (rx || 0) + '" fill="' + f + '"/>'; }
+    R(0, 0, 128, 80, c[0]);
+    if (top) { R(0, 0, 128, 13, c[1]); R(6, 4, 5, 5, c[3], 1.5); for (var i = 0; i < 4; i++) R(18 + i * 15, 5.5, 10, 2.5, i ? c[4] : c[3], 1.2); }
+    else { R(0, 0, w, 80, c[1]); R(4, 6, 6, 6, c[3], 2); for (var k = 0; k < 4; k++) R(4, 20 + k * 9, w - 8, t.nav === "rail" ? 5 : 3, k ? c[4] : c[3], 1.5); }
+    var g = (W - 8) / 3; for (var n = 0; n < 3; n++) R(x + n * (g + 4), y, g, 15, n ? c[2] : c[3], 2.5);
+    R(x, y + 20, W, 71 - y - 20, c[2], 2.5);
+    s += '<path d="M' + (x + 5) + " 62L" + (x + W * 0.3) + " " + (y + 32) + "L" + (x + W * 0.55) + " 56L" + (x + W - 5) + " " + (y + 28) + '" fill="none" stroke="' + c[3] + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+    return '<svg viewBox="0 0 128 80" aria-hidden="true">' + s + "</svg>";
+  }
   var KEY = "p2a-theme", pickers = [];
   function cur() { return document.documentElement.getAttribute("data-theme"); }
   function set(id, quiet) {
@@ -237,7 +249,7 @@
       '<svg class="t-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4.1-4-7.4-9-7.4z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/></svg>' +
       "<span>" + (ZH ? "主题" : "Theme") + "</span></button>" +
       '<div class="t-theme-menu" role="menu" hidden>' + THEMES.map(function (t) {
-        return '<button type="button" role="menuitemradio" data-id="' + t.id + '"><i style="background:' + t.sw + '"></i>' + (ZH ? t.zh : t.en) + "</button>";
+        return '<button type="button" role="menuitemradio" data-id="' + t.id + '">' + thumb(t) + "<span>" + (ZH ? t.zh : t.en) + "</span></button>";
       }).join("") + "</div>";
     var btn = el.querySelector(".t-theme-btn"), menu = el.querySelector(".t-theme-menu");
     function sync() { [].forEach.call(menu.children, function (b) { var on = b.getAttribute("data-id") === cur(); b.classList.toggle("on", on); b.setAttribute("aria-checked", on); }); }

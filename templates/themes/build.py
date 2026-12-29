@@ -40,6 +40,8 @@ def build_all(group, ids):
         root, _, extra = tokens.partition("\n}\n")
         sel = f'[data-theme="{tid}"]'
         parts.append(f"\n/* ===== {tid} ===== */\n" + root[root.index(":root"):].replace(":root", sel, 1) + "\n}\n" + prefix_rules(extra, sel) + "\n")
+    if group == "biz":
+        parts.append((SRC / "biz-layouts.css").read_text(encoding="utf-8"))
     web = "".join(parts)
     for rx, what in BAD:
         if rx.search(web):

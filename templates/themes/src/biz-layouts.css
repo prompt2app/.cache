@@ -1,0 +1,52 @@
+
+/* ===== 每个主题自己的布局（同一份 t-layout.top 结构，只在宽屏生效）=====
+   暗色科技：顶部菜单；经典后台：深蓝侧栏；简洁现代：浅灰侧栏 + 整块白色内容面板 + 连成一条的统计；清新企业：图标窄栏。 */
+@media (min-width:901px){
+[data-theme="biz-classic"] .t-layout.top,[data-theme="biz-modern"] .t-layout.top,[data-theme="biz-fresh"] .t-layout.top{padding-left:var(--nav-w)!important;box-sizing:border-box}
+[data-theme="biz-classic"]{--nav-w:216px}
+[data-theme="biz-modern"]{--nav-w:220px}
+[data-theme="biz-fresh"]{--nav-w:92px}
+[data-theme="biz-classic"] .t-topnav,[data-theme="biz-modern"] .t-topnav,[data-theme="biz-fresh"] .t-topnav{position:fixed!important;left:0;top:0;bottom:0;width:var(--nav-w)!important;height:auto!important;box-sizing:border-box;flex-direction:column!important;align-items:stretch!important;gap:0!important;padding:0!important;border-bottom:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+[data-theme="biz-classic"] .t-topnav .t-brand,[data-theme="biz-modern"] .t-topnav .t-brand{height:64px!important;padding:0 18px!important}
+[data-theme="biz-classic"] .t-topnav-menu,[data-theme="biz-modern"] .t-topnav-menu,[data-theme="biz-fresh"] .t-topnav-menu{flex-direction:column!important;align-self:stretch;gap:4px;padding:8px 12px!important;overflow-x:hidden;overflow-y:auto}
+[data-theme="biz-classic"] .t-topnav-item,[data-theme="biz-modern"] .t-topnav-item{flex:none;height:40px!important;padding:0 12px!important;gap:10px;border-radius:var(--r-menu)!important}
+[data-theme="biz-classic"] .t-topnav-item::after,[data-theme="biz-modern"] .t-topnav-item::after,[data-theme="biz-fresh"] .t-topnav-item::after{display:none}
+[data-theme="biz-classic"] .t-topnav .t-top-right,[data-theme="biz-modern"] .t-topnav .t-top-right{margin:0!important;padding:12px 16px 16px!important;flex-wrap:wrap!important;gap:10px 12px}
+[data-theme="biz-classic"] .t-theme-menu,[data-theme="biz-modern"] .t-theme-menu,[data-theme="biz-fresh"] .t-theme-menu{top:auto;bottom:calc(100% + 10px);right:auto;left:0}
+[data-theme="biz-classic"] .t-layout.top .t-content,[data-theme="biz-modern"] .t-layout.top .t-content,[data-theme="biz-fresh"] .t-layout.top .t-content{max-width:1560px}
+
+[data-theme="biz-classic"] .t-top-right .t-theme-pick,[data-theme="biz-modern"] .t-top-right .t-theme-pick,[data-theme="biz-fresh"] .t-top-right .t-theme-pick{order:9;display:block}
+[data-theme="biz-classic"] .t-top-right .t-theme-pick,[data-theme="biz-modern"] .t-top-right .t-theme-pick{flex-basis:100%}
+[data-theme="biz-classic"] .t-top-right .t-theme-btn,[data-theme="biz-modern"] .t-top-right .t-theme-btn{width:100%;justify-content:center}
+
+/* 经典后台：深蓝侧栏 */
+[data-theme="biz-classic"] .t-topnav{--side-text:rgba(255,255,255,.7);--side-brand:#fff;--ghost-border:rgba(255,255,255,.2);background:var(--side-bg);box-shadow:var(--side-shadow)}
+[data-theme="biz-classic"] .t-topnav-item:hover{background:var(--side-hover)}
+[data-theme="biz-classic"] .t-topnav-item.on,[data-theme="biz-classic"] .t-topnav-item.on .t-ic{color:#fff}
+[data-theme="biz-classic"] .t-topnav-item.on{background:#1677ff}
+[data-theme="biz-classic"] .t-topnav .t-top-right{border-top:1px solid rgba(255,255,255,.1)}
+
+/* 简洁现代：内容是一整块白色面板，统计连成一条 */
+[data-theme="biz-modern"] .t-layout.top{background:#f4f4f5}
+[data-theme="biz-modern"] .t-topnav{background:#f4f4f5;box-shadow:none;border-right:0}
+[data-theme="biz-modern"] .t-topnav-item:hover{background:#e9e9eb}
+[data-theme="biz-modern"] .t-topnav-item.on{background:#fff;color:#09090b;box-shadow:0 0 0 1px #e4e4e7,0 1px 2px rgba(0,0,0,.05)}
+[data-theme="biz-modern"] .t-layout.top .t-content{width:auto;max-width:none;min-height:calc(100vh - 20px);margin:10px 10px 10px 0;background:#fff;border:1px solid #e4e4e7;border-radius:14px}
+[data-theme="biz-modern"] .t-stats{gap:0;border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}
+[data-theme="biz-modern"] .t-stats .t-stat{border:0;border-left:1px solid var(--line);border-radius:0;box-shadow:none}
+[data-theme="biz-modern"] .t-stats .t-stat.hero{border-left:0}
+
+/* 清新企业：图标窄栏，文字在图标下面 */
+[data-theme="biz-fresh"] .t-layout.top{background:#eef2fb}
+[data-theme="biz-fresh"] .t-topnav{background:#fff;box-shadow:1px 0 0 #e3e8f4}
+[data-theme="biz-fresh"] .t-topnav .t-brand{flex-direction:column!important;justify-content:center!important;gap:6px;padding:16px 6px 10px!important;font-size:12px;line-height:1.35;text-align:center;white-space:normal}
+[data-theme="biz-fresh"] .t-topnav .t-logo{width:38px;height:38px!important;border-radius:12px}
+[data-theme="biz-fresh"] .t-topnav-menu{padding:6px 10px!important}
+[data-theme="biz-fresh"] .t-topnav-item{flex:none;flex-direction:column!important;justify-content:center!important;gap:5px;height:58px!important;padding:0 2px!important;border-radius:12px;font-size:12px}
+[data-theme="biz-fresh"] .t-topnav-item .t-ic{width:21px;height:21px!important}
+[data-theme="biz-fresh"] .t-topnav-item:hover{background:#f2f5fc}
+[data-theme="biz-fresh"] .t-topnav-item.on{background:#e1eaff}
+[data-theme="biz-fresh"] .t-topnav .t-top-right{flex-direction:column!important;margin:0!important;padding:10px 6px 14px!important;gap:10px;font-size:12px;text-align:center}
+[data-theme="biz-fresh"] .t-theme-btn{flex-direction:column;height:auto;gap:3px;padding:6px 8px;border-color:transparent;font-size:12px}
+[data-theme="biz-fresh"] .t-theme-menu{bottom:0;left:calc(100% + 14px)}
+}
