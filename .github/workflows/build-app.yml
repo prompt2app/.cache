@@ -392,15 +392,20 @@ jobs:
           rm -f ../agent.stop; touch ../agent.raw.log
           python3 ../scripts/activity.py watch ../agent.raw.log ../agent.stop "$PWD" & watcher=$!
           ai_rc=0
+          cp uniapp/src/pages.json "$RUNNER_TEMP/pages.before" 2>/dev/null || true
           ../scripts/claude-run.sh ../agent.raw.log 0 -p "$task" "${continue_args[@]}" \
             --dangerously-skip-permissions --max-turns "$max_turns" \
             --output-format stream-json --verbose || ai_rc=$?
-          # A new website: the AI looks at pictures of its own pages and fixes them (scripts/site-look.sh), twice at most.
-          if [ "$MODE" = "" ] && [ "$APP_KIND" = "" ] && [ "$ai_rc" = 0 ] && [ ! -f REFUSED.md ] && [ ! -s CLARIFY.md ] && [ ! -s CONFIRM.md ]; then
-            for look in 1 2; do
+          # A website: the AI looks at pictures of its own pages and fixes them (scripts/site-look.sh), twice at most. A
+          # change that adds no page starts at round 2: only when a program found problems (2026-12-29: a change that split
+          # one page into six lost the styles of three of them).
+          if { [ "$MODE" = "" ] || [ "$MODE" = "revise" ]; } && [ "$APP_KIND" = "" ] && [ "$ai_rc" = 0 ] && [ ! -f REFUSED.md ] && [ ! -s CLARIFY.md ] && [ ! -s CONFIRM.md ]; then
+            first=1
+            if [ "$MODE" = "revise" ] && cmp -s "$RUNNER_TEMP/pages.before" uniapp/src/pages.json; then first=2; fi
+            for look in $(seq "$first" 2); do
               if [ "$SECONDS" -gt 2700 ]; then break; fi
               ../scripts/site-look.sh "$PWD" "$look" || break
-              if [ "$look" = 1 ]; then ../scripts/callback.sh '{"status":"generating","message":"网站做好了，AI 正在逐屏查看效果并修改。"}' || true; fi
+              if [ "$look" = "$first" ]; then ../scripts/callback.sh '{"status":"generating","message":"网站做好了，AI 正在逐屏查看效果并修改。"}' || true; fi
               look_rc=0
               ../scripts/claude-run.sh ../agent.raw.log 1 -p "$(cat "$RUNNER_TEMP/look-prompt.txt")" --continue \
                 --dangerously-skip-permissions --max-turns 80 \
