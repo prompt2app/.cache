@@ -10,6 +10,9 @@ Two mistakes AI-written Tauri plugins made that fail the whole APK build althoug
     "'dev.prompt2app.dualorderguard' is used in multiple modules and/or libraries"
 The namespace only names the generated R / BuildConfig classes, not the Kotlin package of the plugin code, so
 renaming it is safe for a plugin that does not import its own R class (a Tauri plugin practically never does).
+
+And one of the generated shell (2026-12-29): an app with a dark-only theme kit (app-premium, app-aurora, app-neon) on a
+phone in light mode got black clock and battery icons on its near-black page. Its MainActivity asks for light icons.
 Always exits 0: a fix that cannot be made leaves the build to fail as it would have.
 """
 import json
@@ -54,6 +57,34 @@ def app_namespace(src):
     return None
 
 
+# Theme kits (templates/themes) are copied to src/theme.css unchanged; a dark-only one has no light/dark switch.
+EDGE = "    enableEdgeToEdge()\n"
+EDGE_DARK = """    enableEdgeToEdge(
+      androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+      androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+"""
+
+
+def dark_system_bars(project):
+    try:
+        with open(os.path.join(project, "src", "theme.css"), encoding="utf-8") as f:
+            css = f.read()
+    except OSError:
+        return
+    if "Prompt2App 界面主题" not in css or "prefers-color-scheme" in css or not re.search(r"color-scheme:\s*dark\s*;", css):
+        return
+    for root, _, files in os.walk(os.path.join(project, "src-tauri", "gen", "android", "app", "src", "main", "java")):
+        if "MainActivity.kt" not in files:
+            continue
+        path = os.path.join(root, "MainActivity.kt")
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        if text.count(EDGE) == 1:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text.replace(EDGE, EDGE_DARK))
+            print("android-pack-fix: dark-only theme, light status bar icons")
+
+
 def main():
     src = os.path.join(sys.argv[1], "src-tauri")
     if not os.path.isdir(src):
@@ -89,7 +120,8 @@ def main():
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except Exception as e:  # never fail the pack for the fixer itself
-        print(f"::warning::android-pack-fix: {e}")
+    for fix in (main, lambda: dark_system_bars(sys.argv[1])):
+        try:
+            fix()
+        except Exception as e:  # never fail the pack for the fixer itself
+            print(f"::warning::android-pack-fix: {e}")
