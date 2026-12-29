@@ -128,6 +128,8 @@ public class <E>Controller extends JeecgController<<E>, I<E>Service> {
 }
 ```
 - `GET /<slug>/<entity>/list` with no parameters must return `Result.OK` on an **empty** table — the factory calls it.
+- The factory also calls every other `@GetMapping` (reports, alerts, details) with made-up values: a clear message is fine, an SQL
+  error is not. Table names in `@Select` and XML must be the ones the SQL file creates; a report on an empty month returns zeros.
 - Business actions (提交 / 审批 / 驳回 / 出入库…) are their own endpoints with their own permission codes, done in a
   `@Transactional` service method; errors via `throw new JeecgBootException("中文提示")` or `Result.error("中文提示")`.
 - Current user: `LoginUser u = (LoginUser) SecurityUtils.getSubject().getPrincipal();` (`org.jeecg.common.system.vo.LoginUser`).

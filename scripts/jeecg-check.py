@@ -226,6 +226,23 @@ def main(root):
         if exprs and re.search(r"\bUUID\s*\(\s*\)", exprs[0], re.I):
             errs.append("sys_role_permission INSERT...SELECT uses UUID() for id: MySQL 8 may constant-fold UUID() across rows and fail with Duplicate entry; use MD5(CONCAT(r.id, ':', p.id)) instead")
 
+    # Tables the queries name: one of the module's own (same first word as a table it creates) must be created by its SQL.
+    made = {t.lower() for t in re.findall(r"CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?(\w+)`?", sql, re.I)}
+    heads = {t.split("_")[0] + "_" for t in made if "_" in t}
+    for p in files:
+        if "/jeecg-module-" not in p or not p.endswith((".java", ".xml")):
+            continue
+        s = read(p)
+        if p.endswith(".java"):
+            texts = [t.strip('"') for t in re.findall(r'"""[\s\S]*?"""|"(?:[^"\\\n]|\\.)*"', s)]
+        else:
+            texts = [s] if "<mapper" in s else []
+        used = {t.lower() for x in texts for t in re.findall(r"\b(?:FROM|JOIN|INTO|UPDATE)\s+`?(\w+)`?", x, re.I)}
+        used |= {t.lower() for t in re.findall(r"@TableName\s*\(\s*(?:value\s*=\s*)?\"(\w+)\"", s)}
+        for t in sorted(used - made):
+            if any(t.startswith(h) for h in heads):
+                errs.append(f"{rel(p)}: uses the table {t}, which no SQL file creates (tables: {', '.join(sorted(made))})")
+
     for e in errs:
         print(e)
     if not errs:
