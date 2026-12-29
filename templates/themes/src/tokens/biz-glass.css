@@ -1,0 +1,28 @@
+/* 液态玻璃 glass：柔和极光底、半透明白色面板、悬浮圆角侧栏、蓝紫渐变按钮。轻盈现代，适合 OA、协同、客户、会员、服务类。 */
+:root{
+  --font:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",-apple-system,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace;--fs:14px;
+  --primary:#4a63f0;--primary-fill:linear-gradient(120deg,#3d5fe8,#6a4ff0);--on-primary:#fff;--primary-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 16px -8px rgba(61,95,232,.8);--focus-ring:rgba(79,124,255,.18);
+  --bg:#eef1fb;--card:#fff;--text:#161d3a;--muted:#5b6485;--label:#3c4566;--placeholder:#8a91ad;
+  --line:rgba(22,29,58,.08);--line-soft:rgba(22,29,58,.06);--th-bg:transparent;--th-text:#5b6485;--row-hover:rgba(79,124,255,.06);--link:#3d5fe8;
+  --side-w:224px;--side-bg:linear-gradient(150deg,rgba(255,255,255,.78),rgba(255,255,255,.46) 60%,rgba(255,255,255,.62));--side-text:#3c4566;--side-border:0;--side-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 24px 48px -26px rgba(56,66,140,.36);--side-brand:#161d3a;--side-group:#5b6485;--side-hover:rgba(255,255,255,.75);--side-on-bg:linear-gradient(120deg,#3d5fe8,#6a4ff0);--side-on-text:#fff;--side-on-w:500;--side-on-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 20px -10px rgba(61,95,232,.8);
+  --logo-bg:conic-gradient(from 200deg,#4f7cff,#9b6dff,#ff8fc7,#34c9a0,#4f7cff);--logo-text:#fff;--top-h:60px;--top-bg:#fff;--top-border:0;--top-shadow:0 1px 0 #ebedf0;
+  --input-bg:#fff;--input-border:rgba(22,29,58,.12);--field-bg:#fff;--field-border:rgba(22,29,58,.14);--avatar-bg:linear-gradient(135deg,#9b6dff,#ff8fc7);--avatar-text:#fff;
+  --pad:20px 24px;--gap:16px;--h1:22px;--h1-w:600;--h1-ls:0;--btn-h:34px;--btn-bg:rgba(255,255,255,.8);--btn-border:rgba(255,255,255,.95);--ghost-bg:rgba(255,255,255,.8);--ghost-border:rgba(22,29,58,.1);
+  --r-sm:10px;--r-menu:14px;--r-input:12px;--r-btn:11px;--r-card:22px;--r-icon:13px;--r-tag:99px;--r-modal:24px;
+  --card-border:1px solid rgba(255,255,255,.95);--card-shadow:0 24px 48px -30px rgba(56,66,140,.42);
+  --stat-fs:30px;--stat-w:700;--stat-ls:0;--stat-color:#161d3a;--stat-icon-border:0;
+  --c1:#4f7cff;--c1-bg:linear-gradient(135deg,#7ea0ff,#4f6cf5);--c2:#1fae88;--c2-bg:linear-gradient(135deg,#6fe0c0,#2bb893);--c3:#8f62fa;--c3-bg:linear-gradient(135deg,#c79bff,#f08fd0);--c4:#f08a3c;--c4-bg:linear-gradient(135deg,#ffc36b,#ff8d5c);
+  --stat-hero-bg:rgba(255,255,255,.8);--stat-hero-shadow:0 24px 48px -30px rgba(56,66,140,.42);--stat-hero-border:1px solid rgba(255,255,255,.95);--stat-hero-text:#161d3a;--stat-hero-icon-bg:linear-gradient(135deg,#7ea0ff,#4f6cf5);
+  --ok:#00a32a;--ok-text:#0b6b50;--ok-bg:#dcf7ee;--ok-bd:transparent;--warn:#e07b00;--warn-text:#8a5a00;--warn-bg:#fff0d1;--warn-bd:transparent;--err:#f54a45;--err-text:#a81f50;--err-bg:#ffe3ec;--err-bd:transparent;--info-text:#2a4fd6;--info-bg:#e3eaff;--info-bd:transparent;
+  --tag-border-w:0;--tag-dot:inline-block;--chip-bg:rgba(22,29,58,.06);--tab-on:#3d5fe8;--tab-on-chip:#e3eaff;
+  --pager-border:transparent;--pager-bg:rgba(255,255,255,.7);--pager-on-bg:#4a63f0;--pager-on-border:#4a63f0;--pager-on-text:#fff;
+  --mask:rgba(31,35,41,.45);--modal-shadow:0 12px 32px rgba(31,35,41,.12);--toast-bg:#fff;--toast-text:#1f2329;
+  --login-bg:radial-gradient(60% 60% at 10% 10%,#4f7cff,transparent 70%),radial-gradient(60% 60% at 95% 100%,#ff8fc7,transparent 70%),linear-gradient(150deg,#3d5fe8,#7a55f2);
+}
+.t-layout{background:radial-gradient(40% 40% at 6% 10%,rgba(79,124,255,.42),transparent 70%),radial-gradient(36% 36% at 92% 6%,rgba(155,109,255,.38),transparent 70%),radial-gradient(34% 34% at 70% 98%,rgba(255,143,199,.36),transparent 70%),radial-gradient(36% 40% at 8% 96%,rgba(95,227,194,.34),transparent 70%),linear-gradient(160deg,#eaf0ff 0%,#f2ecff 50%,#fdeef6 100%);background-attachment:fixed}
+.t-card,.t-stat{background:linear-gradient(150deg,rgba(255,255,255,.9),rgba(255,255,255,.68) 60%,rgba(255,255,255,.82))}
+.t-stat .t-stat-icon{color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 14px -8px rgba(56,66,140,.6)}
+.t-stat.hero .t-stat-label,.t-stat.hero .t-stat-unit{color:var(--muted)}
+.t-stat.hero .t-stat-delta{color:var(--ok)}
+.t-stat.hero .t-stat-spark .t-ch-line{stroke:#4f7cff}
+.t-stat.hero::before{display:none}

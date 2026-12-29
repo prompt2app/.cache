@@ -1,0 +1,25 @@
+/* 柔和立体 clay：淡紫灰底、软糖一样的立体卡片和彩色图标块、大圆角。亲切有趣，适合教育、儿童、门店、会员、餐饮、宠物。 */
+:root{
+  --font:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",-apple-system,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace;--fs:14px;
+  --primary:#4a5af0;--primary-fill:linear-gradient(180deg,#7583ff,#4b5cf0);--on-primary:#fff;--primary-shadow:inset 0 2px 3px rgba(255,255,255,.45),inset 0 -4px 7px rgba(20,20,110,.28),0 10px 16px -8px rgba(91,108,255,.7);--focus-ring:rgba(91,108,255,.18);
+  --bg:#e8ebf6;--card:#f8f9fe;--text:#262b4d;--muted:#545a80;--label:#454b72;--placeholder:#8d93b4;
+  --line:rgba(70,78,140,.12);--line-soft:rgba(70,78,140,.08);--th-bg:transparent;--th-text:#545a80;--row-hover:rgba(91,108,255,.05);--link:#3f4fe0;
+  --side-w:228px;--side-bg:linear-gradient(170deg,#fbfcff,#edf0fb);--side-text:#545a80;--side-border:0;--side-shadow:inset 0 3px 6px rgba(255,255,255,.95),inset 0 -12px 20px rgba(110,120,200,.14),0 20px 30px -14px rgba(91,108,255,.28);--side-brand:#262b4d;--side-group:#545a80;--side-hover:rgba(255,255,255,.8);--side-on-bg:#f1f3fc;--side-on-text:#3f4fe0;--side-on-w:600;--side-on-shadow:inset 0 4px 8px rgba(60,70,140,.14),inset 0 -2px 0 rgba(255,255,255,.9);
+  --logo-bg:radial-gradient(circle at 32% 28%,#fff 0,#b9c2ff 22%,#5b6cff 70%,#3f4fe0 100%);--logo-text:#fff;--top-h:60px;--top-bg:#fff;--top-border:0;--top-shadow:0 1px 0 #ebedf0;
+  --input-bg:#fff;--input-border:transparent;--field-bg:#eceffa;--field-border:rgba(70,78,140,.1);--avatar-bg:radial-gradient(circle at 30% 25%,#ffd6c7,#ff8e6e 65%);--avatar-text:#fff;
+  --pad:20px 24px;--gap:16px;--h1:22px;--h1-w:600;--h1-ls:0;--btn-h:36px;--btn-bg:#fdfdff;--btn-border:transparent;--ghost-bg:#fdfdff;--ghost-border:rgba(70,78,140,.12);
+  --r-sm:12px;--r-menu:16px;--r-input:14px;--r-btn:14px;--r-card:24px;--r-icon:14px;--r-tag:99px;--r-modal:26px;
+  --card-border:0;--card-shadow:inset 0 3px 6px rgba(255,255,255,.95),inset 0 -10px 18px rgba(110,120,200,.13),0 20px 30px -16px rgba(91,108,255,.3),0 6px 10px -6px rgba(50,60,130,.14);
+  --stat-fs:30px;--stat-w:800;--stat-ls:0;--stat-color:#262b4d;--stat-icon-border:0;
+  --c1:#5b6cff;--c1-bg:radial-gradient(circle at 30% 25%,#c8d0ff,#5b6cff 65%);--c2:#2fbf9a;--c2-bg:radial-gradient(circle at 30% 25%,#c7f5e6,#2fbf9a 65%);--c3:#a98bff;--c3-bg:radial-gradient(circle at 30% 25%,#e6dbff,#a98bff 65%);--c4:#ff8e6e;--c4-bg:radial-gradient(circle at 30% 25%,#ffd6c7,#ff8e6e 65%);
+  --stat-hero-bg:linear-gradient(160deg,#7f8cff,#5566f5 60%,#4758e4);--stat-hero-shadow:inset 0 3px 6px rgba(255,255,255,.5),inset 0 -12px 20px rgba(20,20,110,.28),0 20px 30px -14px rgba(91,108,255,.55);--stat-hero-border:0;--stat-hero-text:#fff;--stat-hero-icon-bg:rgba(255,255,255,.24);
+  --ok:#00a32a;--ok-text:#16705b;--ok-bg:#d9f5ec;--ok-bd:transparent;--warn:#e07b00;--warn-text:#8a5a00;--warn-bg:#fff0c9;--warn-bd:transparent;--err:#f54a45;--err-text:#b23a1c;--err-bg:#ffe2d9;--err-bd:transparent;--info-text:#3f4fe0;--info-bg:#e1e5ff;--info-bd:transparent;
+  --tag-border-w:0;--tag-dot:none;--chip-bg:rgba(70,78,140,.1);--tab-on:#3f4fe0;--tab-on-chip:#e1e5ff;
+  --pager-border:transparent;--pager-bg:#fdfdff;--pager-on-bg:#5b6cff;--pager-on-border:#5b6cff;--pager-on-text:#fff;
+  --mask:rgba(31,35,41,.45);--modal-shadow:0 12px 32px rgba(31,35,41,.12);--toast-bg:#fff;--toast-text:#1f2329;
+  --login-bg:radial-gradient(60% 60% at 90% 0,#ff9fc4,transparent 65%),linear-gradient(150deg,#7f8cff,#4b5cf0);
+}
+.t-layout{background:radial-gradient(900px 500px at 8% -10%,#f7e9ff 0%,transparent 60%),radial-gradient(800px 600px at 100% 100%,#ddf6ee 0%,transparent 60%),#e8ebf6;background-attachment:fixed}
+.t-stat .t-stat-icon{color:#fff;box-shadow:inset 0 3px 4px rgba(255,255,255,.6),inset 0 -4px 6px rgba(0,0,0,.14),0 6px 10px -4px rgba(40,50,120,.35)}
+.t-btn:not(.primary):not(.danger){box-shadow:inset 0 2px 3px #fff,inset 0 -3px 6px rgba(110,120,200,.16),0 6px 10px -6px rgba(50,60,130,.3)}
+.t-segs,.t-input{box-shadow:inset 0 3px 6px rgba(60,70,140,.12),inset 0 -2px 0 rgba(255,255,255,.8)}

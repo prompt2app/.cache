@@ -234,7 +234,8 @@ textarea.t-input,.t-input.area{height:auto;min-height:88px;padding:8px 11px;line
 .t-theme-btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:var(--r-btn);border:1px solid var(--ghost-border);background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
 .t-theme-btn:hover{background:var(--side-hover,var(--chip-bg))}
 .t-theme-btn:focus-visible,.t-theme-menu button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
-.t-theme-menu{position:absolute;right:0;top:calc(100% + 10px);z-index:1200;width:292px;box-sizing:border-box;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.18);display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.t-theme-menu{position:absolute;right:0;top:calc(100% + 10px);z-index:1200;width:min(520px,calc(100vw - 32px));box-sizing:border-box;padding:14px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.18);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 12px}
+@media (max-width:560px){.t-theme-menu{grid-template-columns:1fr 1fr}}
 .t-theme-menu[hidden]{display:none}
 ：侧栏收起，统计卡两列，表单一列 */
 @media (max-width:900px){

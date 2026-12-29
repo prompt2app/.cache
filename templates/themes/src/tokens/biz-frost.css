@@ -1,0 +1,29 @@
+/* 暖夜磨砂 frost：深咖色夜景、琥珀到珊瑚的暖色渐变、磨砂面板。沉稳有质感，适合酒店、餐饮、会所、地产、珠宝、文旅。 */
+:root{
+  --font:"Inter","PingFang SC","Microsoft YaHei",-apple-system,sans-serif;--mono:"JetBrains Mono","SF Mono",ui-monospace,Consolas,monospace;--fs:14px;
+  --primary:#ffb14a;--primary-fill:linear-gradient(120deg,#ffc36b,#ff7d5e 60%,#e0455a);--on-primary:#2a0f0c;--primary-shadow:0 10px 24px -12px rgba(255,120,80,.8);--focus-ring:rgba(255,177,74,.18);
+  --bg:#140d0b;--card:#231713;--text:#fff5ec;--muted:#c2b2a6;--label:#e2d3c7;--placeholder:#8f7d71;
+  --line:rgba(255,220,190,.13);--line-soft:rgba(255,220,190,.09);--th-bg:transparent;--th-text:#c2b2a6;--row-hover:rgba(255,177,74,.05);--link:#ffc36b;
+  --side-w:224px;--side-bg:rgba(24,15,13,.94);--side-text:#e2d3c7;--side-border:0;--side-shadow:inset 0 0 0 1px rgba(255,215,175,.17),0 22px 44px -22px rgba(0,0,0,.7);--side-brand:#fff5ec;--side-group:#a39184;--side-hover:rgba(255,236,216,.07);--side-on-bg:linear-gradient(100deg,rgba(255,177,74,.26),rgba(255,107,91,.13));--side-on-text:#fff5ec;--side-on-w:500;--side-on-shadow:inset 0 0 0 1px rgba(255,200,150,.28);
+  --logo-bg:linear-gradient(140deg,#ffd08a,#ff6b5b 60%,#7a1f3a);--logo-text:#2a0f0c;--top-h:58px;--top-bg:rgba(10,16,32,.85);--top-border:1px solid rgba(148,163,184,.1);--top-shadow:none;
+  --input-bg:rgba(148,163,184,.06);--input-border:rgba(255,220,190,.16);--field-bg:rgba(255,236,216,.06);--field-border:rgba(255,220,190,.18);--avatar-bg:linear-gradient(140deg,#ffd08a,#ff7d5e);--avatar-text:#2a0f0c;
+  --pad:24px;--gap:16px;--h1:22px;--h1-w:600;--h1-ls:-.2px;--btn-h:34px;--btn-bg:rgba(255,236,216,.08);--btn-border:rgba(255,220,190,.2);--ghost-bg:transparent;--ghost-border:rgba(255,220,190,.2);
+  --r-sm:8px;--r-menu:12px;--r-input:11px;--r-btn:11px;--r-card:18px;--r-icon:10px;--r-tag:99px;--r-modal:20px;
+  --card-border:1px solid rgba(255,215,175,.16);--card-shadow:inset 0 1px 0 rgba(255,255,255,.03);
+  --stat-fs:32px;--stat-w:700;--stat-ls:0;--stat-color:#fff5ec;--stat-icon-border:0;
+  --c1:#ffb14a;--c1-bg:rgba(255,177,74,.17);--c2:#4fc3b5;--c2-bg:rgba(79,195,181,.16);--c3:#ff7d8e;--c3-bg:rgba(255,107,125,.17);--c4:#ff8a5e;--c4-bg:rgba(255,125,94,.17);
+  --stat-hero-bg:linear-gradient(135deg,rgba(255,177,74,.3),rgba(255,107,91,.17) 70%,rgba(122,31,58,.3));--stat-hero-shadow:none;--stat-hero-border:1px solid rgba(255,200,150,.36);--stat-hero-text:#fff5ec;--stat-hero-icon-bg:rgba(255,200,140,.22);
+  --ok:#5fd0ae;--ok-text:#7fdcc0;--ok-bg:rgba(52,211,153,.1);--ok-bd:rgba(52,211,153,.3);--warn:#fbbf24;--warn-text:#fbbf24;--warn-bg:rgba(251,191,36,.1);--warn-bd:rgba(251,191,36,.3);--err:#f87171;--err-text:#f87171;--err-bg:rgba(248,113,113,.1);--err-bd:rgba(248,113,113,.3);--info-text:#ffc36b;--info-bg:rgba(255,177,74,.13);--info-bd:rgba(255,177,74,.3);
+  --tag-border-w:1px;--tag-dot:inline-block;--chip-bg:rgba(255,236,216,.1);--tab-on:#ffc36b;--tab-on-chip:rgba(255,177,74,.18);
+  --pager-border:rgba(148,163,184,.16);--pager-bg:transparent;--pager-on-bg:#ffb14a;--pager-on-border:#ffb14a;--pager-on-text:#2a0f0c;
+  --mask:rgba(10,6,5,.74);--modal-shadow:0 20px 50px rgba(0,0,0,.6),0 0 0 1px rgba(148,163,184,.14);--toast-bg:#2e1e19;--toast-text:#fff5ec;
+  --login-bg:radial-gradient(60% 60% at 95% 0,#c4572c,transparent 70%),radial-gradient(50% 50% at 0 100%,#17707a,transparent 72%),radial-gradient(50% 45% at 55% 105%,#7a1f3a,transparent 75%),#140d0b;
+}
+.t-layout{background:radial-gradient(40% 46% at 98% -6%,rgba(196,87,44,.42),transparent 70%),radial-gradient(34% 44% at 0 100%,rgba(23,112,122,.34),transparent 72%),radial-gradient(34% 34% at 58% 104%,rgba(122,31,58,.42),transparent 75%),#140d0b;background-attachment:fixed}
+.t-card,.t-stat:not(.hero){background:rgba(32,21,17,.88);box-shadow:inset 0 1px 0 rgba(255,235,215,.1),0 22px 44px -26px rgba(0,0,0,.7)}
+.t-topnav{background:rgba(24,15,13,.94)}
+.t-btn.primary{font-weight:600}
+.t-ch-track,.t-ch-grid{stroke:rgba(255,220,190,.13)}
+.t-ch-col{fill:rgba(255,220,190,.06);opacity:1}
+.t-seg.on{background:rgba(255,177,74,.24);color:#ffe2bd}
+.t-card-head{border-bottom-color:rgba(255,220,190,.1)}

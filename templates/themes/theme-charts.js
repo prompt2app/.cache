@@ -210,19 +210,23 @@
   }
 
   // ---------- 主题切换 ----------
-  // th: the thumbnail in the menu: page, menu, card, accent, line; nav: where the menu is (top / side / rail).
+  // th: the thumbnail in the menu: page, menu, card, accent, line; nav: where the menu is (top / side / float / rail).
   var THEMES = [
     { id: "biz-dark", zh: "暗色科技", en: "Dark tech", nav: "top", th: ["#070b17", "#0d1526", "#131d33", "#22d3ee", "#33415c"] },
     { id: "biz-classic", zh: "经典后台", en: "Classic admin", nav: "side", th: ["#f3f5f9", "#0f1f3d", "#ffffff", "#1677ff", "#d5dbe6"] },
     { id: "biz-modern", zh: "简洁现代", en: "Clean modern", nav: "side", th: ["#ffffff", "#f1f1f3", "#f7f7f8", "#18181b", "#d4d4d8"] },
-    { id: "biz-fresh", zh: "清新企业", en: "Fresh business", nav: "rail", th: ["#eaf0fd", "#ffffff", "#ffffff", "#3370ff", "#cfdaf3"] }
+    { id: "biz-fresh", zh: "清新企业", en: "Fresh business", nav: "rail", th: ["#eaf0fd", "#ffffff", "#ffffff", "#3370ff", "#cfdaf3"] },
+    { id: "biz-glass", zh: "液态玻璃", en: "Liquid glass", nav: "float", th: ["#e3e4fd", "#f8f8ff", "#ffffff", "#5a58ec", "#c9cdec"] },
+    { id: "biz-clay", zh: "柔和立体", en: "Soft clay", nav: "float", th: ["#dfe3f4", "#f7f8fe", "#f7f8fe", "#5b6cff", "#ffb59f"] },
+    { id: "biz-aurora", zh: "极光", en: "Aurora", nav: "side", th: ["#1a1046", "#0c0b26", "#29205f", "#ff5cd6", "#5b55a0"] },
+    { id: "biz-frost", zh: "暖夜磨砂", en: "Warm frost", nav: "float", th: ["#3a1f16", "#1a100d", "#4a2d22", "#ffa24f", "#7a5a49"] }
   ];
   function thumb(t) {
     var c = t.th, top = t.nav === "top", w = top ? 0 : t.nav === "rail" ? 14 : 32, x = w + 8, W = 128 - x - 8, y = top ? 20 : 9, s = "";
     function R(x, y, w, h, f, rx) { s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (rx || 0) + '" fill="' + f + '"/>'; }
     R(0, 0, 128, 80, c[0]);
     if (top) { R(0, 0, 128, 13, c[1]); R(6, 4, 5, 5, c[3], 1.5); for (var i = 0; i < 4; i++) R(18 + i * 15, 5.5, 10, 2.5, i ? c[4] : c[3], 1.2); }
-    else { R(0, 0, w, 80, c[1]); R(4, 6, 6, 6, c[3], 2); for (var k = 0; k < 4; k++) R(4, 20 + k * 9, w - 8, t.nav === "rail" ? 5 : 3, k ? c[4] : c[3], 1.5); }
+    else { if (t.nav === "float") R(2, 2, w - 1, 76, c[1], 5); else R(0, 0, w, 80, c[1]); R(4, 6, 6, 6, c[3], 2); for (var k = 0; k < 4; k++) R(4, 20 + k * 9, w - 8, t.nav === "rail" ? 5 : 3, k ? c[4] : c[3], 1.5); }
     var g = (W - 8) / 3; for (var n = 0; n < 3; n++) R(x + n * (g + 4), y, g, 15, n ? c[2] : c[3], 2.5);
     R(x, y + 20, W, 71 - y - 20, c[2], 2.5);
     s += '<path d="M' + (x + 5) + " 62L" + (x + W * 0.3) + " " + (y + 32) + "L" + (x + W * 0.55) + " 56L" + (x + W - 5) + " " + (y + 28) + '" fill="none" stroke="' + c[3] + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -232,6 +236,7 @@
   function cur() { return document.documentElement.getAttribute("data-theme"); }
   function set(id, quiet) {
     document.documentElement.setAttribute("data-theme", id);
+    THEMES.forEach(function (t) { if (t.id === id) document.documentElement.setAttribute("data-nav", t.nav); });
     try { if (!quiet) localStorage.setItem(KEY, id); } catch (e) {}
     pickers.forEach(function (f) { f(); });
     if (root.requestAnimationFrame) requestAnimationFrame(redrawAll); else redrawAll();

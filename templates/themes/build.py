@@ -92,6 +92,6 @@ def main():
         (HERE / f"{tid}.uni.css").write_text(uni, encoding="utf-8")
         print(f"{tid}.css  {tid}.uni.css")
     build_icons()
-    build_all("biz", ["biz-dark", "biz-classic", "biz-modern", "biz-fresh"])
+    build_all("biz", ["biz-dark", "biz-classic", "biz-modern", "biz-fresh", "biz-glass", "biz-clay", "biz-aurora", "biz-frost"])
 
 main()

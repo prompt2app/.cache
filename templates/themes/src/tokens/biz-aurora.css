@@ -1,0 +1,30 @@
+/* 极光 aurora：深紫夜空底，青紫粉渐变的按钮和曲线，统计连成一条。科技感强，适合 AI、数据、运营、内容、游戏后台。 */
+:root{
+  --font:"Inter","PingFang SC","Microsoft YaHei",-apple-system,sans-serif;--mono:"JetBrains Mono","SF Mono",ui-monospace,Consolas,monospace;--fs:14px;
+  --primary:#5ef0ff;--primary-fill:linear-gradient(90deg,#5ef0ff 0%,#8b6cff 55%,#ff5cd6 100%);--on-primary:#09081c;--primary-shadow:0 6px 20px -8px rgba(94,240,255,.6);--focus-ring:rgba(94,240,255,.16);
+  --bg:#09081c;--card:#15133a;--text:#f0f0ff;--muted:#b3b0e4;--label:#c5c2f0;--placeholder:#7f7cb4;
+  --line:rgba(190,180,255,.13);--line-soft:rgba(190,180,255,.09);--th-bg:transparent;--th-text:#a5a2da;--row-hover:rgba(139,108,255,.08);--link:#5ef0ff;
+  --side-w:224px;--side-bg:rgba(12,11,38,.92);--side-text:#b3b0e4;--side-border:1px solid rgba(190,180,255,.13);--side-shadow:none;--side-brand:#f0f0ff;--side-group:#8e8bc4;--side-hover:rgba(255,255,255,.05);--side-on-bg:linear-gradient(90deg,rgba(94,240,255,.18),rgba(139,108,255,.08) 70%,transparent);--side-on-text:#f0f0ff;--side-on-w:500;--side-on-shadow:inset 0 0 0 1px rgba(94,240,255,.2),inset 3px 0 0 #5ef0ff;
+  --logo-bg:linear-gradient(135deg,#5ef0ff,#8b6cff 55%,#ff5cd6);--logo-text:#09081c;--top-h:58px;--top-bg:rgba(10,16,32,.85);--top-border:1px solid rgba(148,163,184,.1);--top-shadow:none;
+  --input-bg:rgba(148,163,184,.06);--input-border:rgba(190,180,255,.26);--field-bg:rgba(255,255,255,.04);--field-border:rgba(190,180,255,.26);--avatar-bg:linear-gradient(135deg,#5ef0ff,#8b6cff 55%,#ff5cd6);--avatar-text:#09081c;
+  --pad:24px;--gap:16px;--h1:22px;--h1-w:600;--h1-ls:-.2px;--btn-h:34px;--btn-bg:rgba(255,255,255,.03);--btn-border:rgba(190,180,255,.26);--ghost-bg:transparent;--ghost-border:rgba(190,180,255,.26);
+  --r-sm:8px;--r-menu:12px;--r-input:11px;--r-btn:11px;--r-card:20px;--r-icon:10px;--r-tag:99px;--r-modal:20px;
+  --card-border:1px solid rgba(190,180,255,.14);--card-shadow:inset 0 1px 0 rgba(255,255,255,.03);
+  --stat-fs:32px;--stat-w:700;--stat-ls:0;--stat-color:#f0f0ff;--stat-icon-border:0;
+  --c1:#5ef0ff;--c1-bg:rgba(94,240,255,.12);--c2:#ff5cd6;--c2-bg:rgba(255,92,214,.13);--c3:#a58cff;--c3-bg:rgba(139,108,255,.18);--c4:#ffc46b;--c4-bg:rgba(255,196,107,.13);
+  --stat-hero-bg:linear-gradient(135deg,rgba(94,240,255,.2),rgba(139,108,255,.18) 55%,rgba(255,92,214,.12));--stat-hero-shadow:none;--stat-hero-border:1px solid rgba(94,240,255,.3);--stat-hero-text:#f0f0ff;--stat-hero-icon-bg:rgba(94,240,255,.18);
+  --ok:#34d399;--ok-text:#34d399;--ok-bg:rgba(52,211,153,.1);--ok-bd:rgba(52,211,153,.3);--warn:#fbbf24;--warn-text:#fbbf24;--warn-bg:rgba(251,191,36,.1);--warn-bd:rgba(251,191,36,.3);--err:#f87171;--err-text:#f87171;--err-bg:rgba(248,113,113,.1);--err-bd:rgba(248,113,113,.3);--info-text:#5ef0ff;--info-bg:rgba(34,211,238,.1);--info-bd:rgba(34,211,238,.3);
+  --tag-border-w:1px;--tag-dot:inline-block;--chip-bg:rgba(190,180,255,.12);--tab-on:#5ef0ff;--tab-on-chip:rgba(94,240,255,.16);
+  --pager-border:rgba(148,163,184,.16);--pager-bg:transparent;--pager-on-bg:#8b6cff;--pager-on-border:#8b6cff;--pager-on-text:#fff;
+  --mask:rgba(5,4,18,.74);--modal-shadow:0 20px 50px rgba(0,0,0,.6),0 0 0 1px rgba(148,163,184,.14);--toast-bg:#1b1848;--toast-text:#f0f0ff;
+  --login-bg:radial-gradient(50% 50% at 10% 5%,rgba(31,184,214,.7),transparent 70%),radial-gradient(50% 50% at 95% 10%,rgba(194,59,208,.7),transparent 70%),radial-gradient(60% 50% at 50% 100%,rgba(91,59,224,.7),transparent 70%),#09081c;
+}
+.t-layout{background:radial-gradient(38% 42% at 8% -4%,rgba(31,184,214,.3),transparent 70%),radial-gradient(36% 40% at 98% -4%,rgba(194,59,208,.34),transparent 70%),radial-gradient(48% 46% at 55% 100%,rgba(91,59,224,.3),transparent 70%),#09081c;background-attachment:fixed}
+.t-card,.t-stat:not(.hero){background:rgba(20,18,58,.78)}
+.t-topnav{background:rgba(12,11,38,.92)}
+.t-btn.primary{font-weight:600}
+.t-ch-line,.t-ch-arc{filter:drop-shadow(0 0 5px currentColor)}
+.t-ch-track,.t-ch-grid{stroke:rgba(190,180,255,.14)}
+.t-ch-col{fill:rgba(190,180,255,.07);opacity:1}
+.t-seg.on{background:rgba(139,108,255,.32);color:#fff}
+.t-card-head{border-bottom-color:rgba(190,180,255,.12)}
