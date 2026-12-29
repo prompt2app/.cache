@@ -463,7 +463,9 @@ Deliver the front end, the backend and the database together:
     unexpected errors (500, logged).
   - Final image `python:3.12-slim`, a user that is not root, `/data` owned by it. No `npm` in `server/`.
   - The factory installs `requirements.txt`, runs pytest, and starts it twice in the same way.
-- **`docker-compose.yml`** at the root (MySQL stacks): `mysql` (runs `db/*.sql` on first start), `server`, and `web` (nginx serving
+- **`docker-compose.yml`** at the root (MySQL stacks): `mysql` (runs `db/*.sql` on first start; `command: --performance-schema=OFF
+  --innodb-buffer-pool-size=64M --max-connections=60 --table-open-cache=400 --skip-log-bin`, half the memory of the defaults; the
+  deployment guide says to raise the buffer pool on a bigger server), `server`, and `web` (nginx serving
   the H5 build and proxying `/api` to the server), so `docker compose up -d` starts everything. A `server/Dockerfile`.
 - If the user names another backend language, framework or database (Python, Spring Boot, Go, PostgreSQL…), use
   that instead, as in the section above (same depth: auth, roles, CRUD, transactions, tests, Dockerfile). If they name **JeecgBoot**, the JeecgBoot rules above replace this section's front end, backend, database
