@@ -200,8 +200,7 @@ together; build yours the same way.
 - **Where it applies.** Every screen of a Tauri app (desktop and Android: the kit turns the bottom tab bar
   into a side rail on wide windows), every uni-app page (use the `.uni.css` file), and the uni-app front end
   (or online demo) of a business system. A JeecgBoot system keeps JeecgBoot's own Ant Design Vue look; the
-  theme only styles its uni-app demo. A plain website (a 官网 / landing page / content site with no app
-  screens) may use a kit when the request names a theme; otherwise design it with the `frontend-design` skill.
+  theme only styles its uni-app demo. **A website does not use these kits, see "Websites" below.**
 - **How.** Copy the kit file as the README says and never edit it; use its `t-` classes for every standard
   part. Your own CSS is for page layout and special widgets only, and takes every color, radius and shadow
   from the kit's variables (`var(--card)`, `var(--r-card)` …): no hard-coded colors. Change the brand color
@@ -255,6 +254,24 @@ together; build yours the same way.
   before the kits existed keeps its own styles for small changes; when the request is about how it looks
   (「界面丑」「换个风格」「重新设计」) move it onto a kit.
 
+## Websites (网站): site styles, not theme kits
+
+A site people visit to read, look and get in touch — 官网, shop, portfolio, blog, landing or event page (`REQUEST.md` often says
+「网站：」 under 界面偏好) — is built on one of the eight **site styles** in `../templates/sites/`: read its `README.md` first and
+follow it completely, then open the `demo/site-*.html` of the style you use.
+- **For now this section applies only when the line `界面主题：<name>` names one of the eight site styles.** Any other website: use a
+  kit when the request names a theme, else design it with the `frontend-design` skill.
+- **Which style.** The line `界面主题：<name>` (`UI theme:` / `UIテーマ：`) names it (the README lists the names in three languages).
+  Without that line pick by trade from the README's table. Write the choice in one line in the app's `README.md` ("界面主题：…").
+- The line names an `app-*` theme instead (液态玻璃, 极光 …)? Take only its colors and mood and still build a real website by that
+  README's rules, on the site style that fits the trade; do not use the kit's app components.
+- **A web tool is not a website.** When the web page is an app to work in (bookkeeping, chat, a dashboard, a social feed: screens,
+  records, a login), the `app-*` kits above apply as for any app. It has a public home page as well? That page follows the site styles.
+- With 安卓 or 微信小程序 as well, every platform shares the style's colors, type and photos; the phone versions get app navigation.
+- **Look at your own pages before you finish** (`../templates/sites/shoot.sh`, see the README): real photos, readable headlines, no
+  broken layout on a computer and on a phone. This is a required step, like the tests.
+- Revisions keep the style; switch only when the request asks for another look or names a different style.
+
 ## Pictures: generate them with AI (`$GEN_IMAGE`)
 
 You can generate real pictures (gpt-image-2, good quality, writes Chinese text correctly):
@@ -267,7 +284,7 @@ bash "$GEN_IMAGE" "<detailed prompt>" <out.png> [1024x1024|1536x1024|1024x1536]
   so always resize / crop it with Pillow to the size you need. Each job may generate about 12 pictures: spend
   them on what users see (app icon first), and generate pictures one at a time (not in parallel).
 - **Use it for:** the app icon of a new app (always try it first, see the icon steps below; a revision keeps
-  the existing icon unless the request asks for a new one), and where the design really
+  the existing icon unless the request asks for a new one), a website's photos (5–9, see "Websites"), and where the design really
   benefits from a picture: an onboarding / empty-state / login illustration, a header or hero image, sample
   cover art in a demo. Not for small UI icons (use an icon set or SVG) and never for photos of real people,
   brands or logos of others.
