@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Starts the server of a light-stack business system (Node.js + SQLite, see agent/CLAUDE.md) on an empty data folder, twice:
+# Starts the server of a light-stack business system (Node.js or Python, with SQLite, see agent/CLAUDE.md) on an empty data folder, twice:
 # it must answer, refuse a wrong login with 4xx, and start again on the data it made.
-# Usage:  business-smoke.sh <server dir>   (already installed and built)
+# Usage:  business-smoke.sh <server dir>   (a Node one already installed and built; a Python one is installed here, in a venv of its own)
 set -u
 cd "$1" || exit 1
 tmp=$(mktemp -d); pid=""
@@ -10,9 +10,17 @@ trap 'stop; rm -rf "$tmp"' EXIT
 port=$(node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})')
 fail() { echo "business-smoke: $1"; echo "--- server log"; tail -c 4000 "$tmp/log"; exit 1; }
 code() { curl -s -o "$tmp/body" -m 10 -w '%{http_code}' "$@" 2>/dev/null; }
-# npm start would leave its child running when it is stopped, so its command runs directly.
-start=$(node -p 'require("./package.json").scripts?.start || ""')
-[ -n "$start" ] || { echo "business-smoke: server/package.json needs a start script"; exit 1; }
+if [ -f requirements.txt ]; then
+  { python3 -m venv "$tmp/venv" && "$tmp/venv/bin/pip" install -q --disable-pip-version-check -r requirements.txt pytest httpx; } >"$tmp/log" 2>&1 \
+    || fail "requirements.txt could not be installed"
+  PATH="$tmp/venv/bin:$PATH"; export PATH PYTHONDONTWRITEBYTECODE=1
+  if [ -d tests ]; then DATA_DIR="$tmp/test-data" python -m pytest -q -p no:cacheprovider tests >"$tmp/log" 2>&1 || fail "pytest failed"; fi
+  start="bash start.sh"
+else
+  # npm start would leave its child running when it is stopped, so its command runs directly.
+  start=$(node -p 'require("./package.json").scripts?.start || ""')
+  [ -n "$start" ] || { echo "business-smoke: server/package.json needs a start script"; exit 1; }
+fi
 for round in first second; do
   PATH="$PWD/node_modules/.bin:$PATH" PORT=$port HOST=127.0.0.1 DATA_DIR="$tmp/data" bash -c "exec $start" >"$tmp/log" 2>&1 &
   pid=$!

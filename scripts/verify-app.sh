@@ -158,10 +158,16 @@ if [ -f server/package.json ]; then
   )
 fi
 
-# The light business stack (node:sqlite) needs no database server, so it is started for real (business-smoke.sh).
-if [ "${APP_KIND:-}" = "business" ] && [ -f server/package.json ] && ! $has_jeecg && \
-   grep -rqs --include='*.ts' --include='*.js' --include='*.mjs' --exclude-dir=node_modules --exclude-dir=dist 'node:sqlite' server; then
-  gates+=("bash '$here/business-smoke.sh' \"\$PWD/server\"")
+# The light business stacks (node:sqlite, or Python's sqlite3) need no database server, so they are started for real
+# (business-smoke.sh).
+if [ "${APP_KIND:-}" = "business" ] && ! $has_jeecg; then
+  if [ -f server/package.json ]; then
+    grep -rqs --include='*.ts' --include='*.js' --include='*.mjs' --exclude-dir=node_modules --exclude-dir=dist 'node:sqlite' server \
+      && gates+=("bash '$here/business-smoke.sh' \"\$PWD/server\"")
+  elif [ -f server/requirements.txt ] && grep -rqsE --include='*.py' '^ *(import|from) sqlite3' server; then
+    [ -f server/start.sh ] || missing "server/start.sh (starts the Python server)"
+    gates+=("bash '$here/business-smoke.sh' \"\$PWD/server\"")
+  fi
 fi
 
 # A JeecgBoot module: merged into the official source, compiled, SQL run, started, APIs called (verify-jeecg.sh).

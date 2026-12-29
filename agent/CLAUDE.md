@@ -409,6 +409,7 @@ Deliver the front end, the backend and the database together:
 - **`技术架构：…` (Tech stack) in the request** is the user's pick from the list on the site; build exactly that one:
   - `Node.js + MySQL` — the backend and database described above.
   - `Node.js + SQLite` — the light stack, see the next point (the default).
+  - `Python FastAPI + SQLite` — the light stack in Python, see below.
   - `Spring Boot + MySQL`, `Python FastAPI + MySQL` — that backend in `server/`, MySQL 8 and the same docker-compose.
     The same MySQL 8 login trap: the JDBC URL carries `allowPublicKeyRetrieval=true&useSSL=false`; PyMySQL needs the
     `cryptography` package in `requirements.txt`. Both offer `GET /api/health` (runs a query) and `POST /api/auth/login`.
@@ -436,6 +437,20 @@ Deliver the front end, the backend and the database together:
     that builds the server, then `node:24-bookworm-slim` with both, running as the `node` user (`/data` owned by it).
   - The factory starts the built server on an empty data folder, asks `/api/health`, tries a wrong login, then starts it again on
     the same data. Do the same yourself, then sign in as each role with `curl` and walk the main flow before finishing.
+- **Light stack in Python (`Python FastAPI + SQLite`):** Python 3.12, FastAPI, uvicorn, the built-in `sqlite3`; one process, one
+  container. Every point of the light stack above holds (pragmas, `$DATA_DIR/app.db`, `server/sql/001_init.sql` with
+  `user_version`, admin account and `SEED_DEMO`, serving the H5 build from `WEB_DIR`, `JWT_SECRET` kept in `$DATA_DIR/jwt.key`,
+  `/api/health`, `/api/auth/login`, the single `web` service, `static/config.js`), with these differences:
+  - Layout: `server/app/main.py` (the app), routers and services beside it, `server/requirements.txt` with pinned versions
+    (PyJWT and `bcrypt`, not passlib), `server/tests/` (pytest, a real temporary database with the real SQL files).
+  - `server/start.sh` is the only start command, also in the Dockerfile: `exec python -m uvicorn app.main:app --host
+    "${HOST:-0.0.0.0}" --port "${PORT:-3000}"`. One worker.
+  - Endpoints that touch the database are plain `def`. Each request opens its own connection and closes it (a `Depends` with
+    `yield`); writes run in `BEGIN IMMEDIATE`. No SQLAlchemy unless the user asks for it.
+  - Errors keep `{code, message, data}`: handlers for `HTTPException`, validation errors (400, a message people understand) and
+    unexpected errors (500, logged).
+  - Final image `python:3.12-slim`, a user that is not root, `/data` owned by it. No `npm` in `server/`.
+  - The factory installs `requirements.txt`, runs pytest, and starts it twice in the same way.
 - **`docker-compose.yml`** at the root (MySQL stacks): `mysql` (runs `db/*.sql` on first start), `server`, and `web` (nginx serving
   the H5 build and proxying `/api` to the server), so `docker compose up -d` starts everything. A `server/Dockerfile`.
 - If the user names another backend language, framework or database (Python, Spring Boot, Go, PostgreSQL…), use
