@@ -130,6 +130,13 @@ public class <E>Controller extends JeecgController<<E>, I<E>Service> {
 - `GET /<slug>/<entity>/list` with no parameters must return `Result.OK` on an **empty** table — the factory calls it.
 - The factory also calls every other `@GetMapping` (reports, alerts, details) with made-up values: a clear message is fine, an SQL
   error is not. Table names in `@Select` and XML must be the ones the SQL file creates; a report on an empty month returns zeros.
+- **Large tables, by default:** the "Queries written for large tables" rules of `CLAUDE.md` hold here too. In `/list`:
+  `pageSize = Math.min(pageSize, 100)`; when the entity has large columns (`text`, `longtext`, rich text, JSON), leave them out:
+  `queryWrapper.select(<E>.class, f -> !Set.of("content", "remark_html").contains(f.getColumn()));` — `/queryById` returns them.
+  Hand-written `@Select` / XML names its columns (no `SELECT *` for many rows), uses the module's real table names, and a page
+  query takes `Page<…>` as its first parameter. No mapper or service call inside a loop over the page's rows: one `IN (…)`.
+  Pickers of customers / products query the server by keyword with a page size, they do not load the whole table. The SQL file
+  creates composite indexes for the list filters, the sort and the report's date column.
 - Business actions (提交 / 审批 / 驳回 / 出入库…) are their own endpoints with their own permission codes, done in a
   `@Transactional` service method; errors via `throw new JeecgBootException("中文提示")` or `Result.error("中文提示")`.
 - Current user: `LoginUser u = (LoginUser) SecurityUtils.getSubject().getPrincipal();` (`org.jeecg.common.system.vo.LoginUser`).

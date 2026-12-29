@@ -424,6 +424,24 @@ Deliver the front end, the backend and the database together:
   - A request reads only the rows it needs: `WHERE`, `ORDER BY` and `LIMIT` in SQL, totals and reports with `SUM` / `GROUP BY`.
     Never load all tables into memory to answer a request, and no `/state` endpoint that sends everything to the browser.
     Lists come page by page from the server.
+  - **Queries written for large tables, by default, even when the request says nothing about data size.** Every list, search
+    box, picker, report and export is written as if its table held a million rows:
+    - A list query names the columns the page shows; no `SELECT *` / `t.*` in a query that returns many rows. Large columns
+      (long text, rich text, JSON, base64, images, attachments) are never in a list: only the detail request of one record
+      reads them. Files and pictures are stored as files, the table keeps the path.
+    - Every list endpoint is paged on the server: default 10–20 rows, a hard upper limit (100), a stable `ORDER BY` ending in
+      the primary key. This includes the dropdowns that pick a customer or a product (search by typing, first 20 matches) and
+      logs / history. Tables that grow without end (logs, stock movements, messages) page by `id < last seen` or have a
+      default date range.
+    - No query inside a loop (N+1): the lines, names or totals of one page of rows are read with one `JOIN` or one `IN (…)`.
+      Many rows are written in batches in one transaction.
+    - Composite indexes match the real queries: the equality columns first, then the date or sort column. Conditions leave the
+      column bare: `posted_at >= ? AND posted_at < ?`, never `DATE(posted_at) = ?` or `YEAR(…)`. Search on a code or number
+      is a prefix match (`LIKE 'abc%'`) where that is enough; `LIKE '%…%'` only together with a limit.
+    - Reports are totalled in SQL inside a date range, on an indexed date column. Export reads and writes in chunks and has a
+      row limit with a clear message.
+    - One test fills the main table with a few thousand rows and checks that the list returns one page, the right total and
+      no large column.
   - Conflicts are per record: a `version` column on the row being edited. Never one revision number for the whole database: two
     people working on different records at the same moment must both succeed. Stock and balances change with a conditional
     `UPDATE … SET stock = stock - ? WHERE id = ? AND stock >= ?` inside the transaction.
