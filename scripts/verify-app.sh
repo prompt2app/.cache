@@ -114,6 +114,12 @@ if [ "${APP_KIND:-}" = "business" ]; then
   schema=false
   for f in db/*.sql server/sql/*.sql server/db/*.sql jeecg-boot/sql/*.sql jeecg-boot/db/*.sql; do [ -f "$f" ] && schema=true; done
   $schema || missing "the database schema (db/schema.sql)"
+  # mysql2 3.26+ refuses MySQL 8's default login over a plain connection (PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED): the system
+  # builds and passes its tests, and nobody can sign in once it is deployed.
+  if [ -f server/package.json ] && grep -q '"mysql2"' server/package.json && \
+     ! grep -rqE --include='*.ts' --include='*.js' --include='*.mjs' --exclude-dir=node_modules --exclude-dir=dist 'allowPublicKeyRetrieval|serverPublicKey|ssl *:' server; then
+    missing "allowPublicKeyRetrieval: true in every mysql2 createPool / createConnection of server/ (without it the server cannot sign in to MySQL 8)"
+  fi
 fi
 
 gates=()

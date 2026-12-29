@@ -385,6 +385,9 @@ Deliver the front end, the backend and the database together:
   entity, the business rules of the request (审批, 库存扣减, 预警…) done in transactions on the server, unified
   responses `{code, message, data}`, `.env.example`, `npm run build` (tsc) and `npm test` (unit tests of the
   business logic that do **not** need a running database).
+- **mysql2 and MySQL 8:** every `createPool` / `createConnection` sets `allowPublicKeyRetrieval: true` (mysql2 3.26+ otherwise
+  refuses MySQL 8's default login with `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED` on the private docker network, and no one can sign in).
+  Log unexpected server errors with `console.error` (never passwords or tokens): a reply like 「服务异常」 alone hides the cause.
 - **Database: MySQL 8.** `db/schema.sql` (all tables with primary keys, foreign keys / indexes, comments in the
   user's language) and `db/seed.sql` (an admin account — say its default password in the docs and that it must be
   changed — plus a little sample data).
