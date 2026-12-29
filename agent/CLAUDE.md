@@ -391,7 +391,10 @@ Deliver the front end, the backend and the database together:
   kept on the device (a small banner says so), so every page can still be tried. Make that sample data rich enough
   for the dashboard to look alive: realistic names, dozens of records per main table spread over the last 2–4
   weeks with every status present, so trends, distributions and top lists all have shape (also in `db/seed.sql`).
-- **Backend (default when the user names none): Node.js 20 + TypeScript + Express + mysql2** in `server/`:
+- **Which stack:** a new system whose request names no stack uses the **light stack** (Node.js + SQLite, below): the simplest
+  to build, run and check. The MySQL backend is for requests that name MySQL or `Node.js + MySQL`. A revision keeps the stack
+  the app already has.
+- **Node.js + MySQL backend: Node.js 20 + TypeScript + Express + mysql2** in `server/`:
   `src/` (routes per module, services, a db layer with parameterised queries only), JWT login with bcrypt-hashed
   passwords, roles and permissions checked on every route, input validation, CRUD + search/paging for every
   entity, the business rules of the request (审批, 库存扣减, 预警…) done in transactions on the server, unified
@@ -400,15 +403,17 @@ Deliver the front end, the backend and the database together:
 - **mysql2 and MySQL 8:** every `createPool` / `createConnection` sets `allowPublicKeyRetrieval: true` (mysql2 3.26+ otherwise
   refuses MySQL 8's default login with `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED` on the private docker network, and no one can sign in).
   Log unexpected server errors with `console.error` (never passwords or tokens): a reply like 「服务异常」 alone hides the cause.
-- **Database: MySQL 8.** `db/schema.sql` (all tables with primary keys, foreign keys / indexes, comments in the
+- **Its database: MySQL 8.** `db/schema.sql` (all tables with primary keys, foreign keys / indexes, comments in the
   user's language) and `db/seed.sql` (an admin account — say its default password in the docs and that it must be
   changed — plus a little sample data).
 - **`技术架构：…` (Tech stack) in the request** is the user's pick from the list on the site; build exactly that one:
   - `Node.js + MySQL` — the backend and database described above.
-  - `Node.js + SQLite` — the light stack, see the next point.
+  - `Node.js + SQLite` — the light stack, see the next point (the default).
   - `Spring Boot + MySQL`, `Python FastAPI + MySQL` — that backend in `server/`, MySQL 8 and the same docker-compose.
+    The same MySQL 8 login trap: the JDBC URL carries `allowPublicKeyRetrieval=true&useSSL=false`; PyMySQL needs the
+    `cryptography` package in `requirements.txt`. Both offer `GET /api/health` (runs a query) and `POST /api/auth/login`.
   - `JeecgBoot` — the JeecgBoot rules above.
-- **Light stack: Node.js 24 + TypeScript + Express + SQLite, one process, one container.** Everything asked of the default
+- **Light stack: Node.js 24 + TypeScript + Express + SQLite, one process, one container.** Everything asked of the MySQL
   backend above holds (JWT login, bcryptjs, roles checked on every route, transactions, validation, `{code, message, data}`),
   with these differences:
   - Database: the built-in `node:sqlite` (`DatabaseSync`), no native package. The file is `$DATA_DIR/app.db` (`DATA_DIR` defaults

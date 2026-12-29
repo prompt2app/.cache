@@ -113,7 +113,7 @@ if [ "${APP_KIND:-}" = "business" ]; then
   for f in docs/ARCHITECTURE.md docs/DEVELOPMENT.md docs/DEPLOYMENT.md; do [ -f "$f" ] || missing "$f"; done
   schema=false
   for f in db/*.sql server/sql/*.sql server/db/*.sql jeecg-boot/sql/*.sql jeecg-boot/db/*.sql; do [ -f "$f" ] && schema=true; done
-  $schema || missing "the database schema (db/schema.sql)"
+  $schema || missing "the database schema (server/sql/001_init.sql, or db/schema.sql with MySQL)"
   # mysql2 3.26+ refuses MySQL 8's default login over a plain connection (PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED): the system
   # builds and passes its tests, and nobody can sign in once it is deployed.
   if [ -f server/package.json ] && grep -q '"mysql2"' server/package.json && \
