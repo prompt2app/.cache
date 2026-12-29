@@ -16,7 +16,7 @@ page{
   --r-btn:16px;--btn-bg:#1b1737;--btn-text:#cfc8ff;--btn-border:1px solid rgba(160,150,255,.24);--primary-fill:linear-gradient(100deg,#22c9ff,#7b4dff 52%,#f0389c);--on-primary:#fff;--primary-shadow:0 8px 26px rgba(123,77,255,.45);
   --r-input:14px;--input-bg:#120f26;--input-border:1px solid rgba(160,150,255,.22);
   --seg-pad:4px;--r-seg:99px;--seg-bg:rgba(27,23,55,.9);--r-seg-item:99px;--seg-item-bg:transparent;--seg-item-shadow:none;--seg-on-bg:linear-gradient(100deg,#1c9fd6,#6a45e6);--seg-on-text:#fff;--seg-on-shadow:0 4px 16px rgba(90,80,240,.4);
-  --tab-inset:0px;--tab-bottom:0px;--tab-h:82px;--tab-pad-b:16px;--r-tab:24px 24px 0 0;--tab-bg:rgba(14,12,31,.92);--tab-shadow:0 -1px 0 rgba(160,150,255,.18);--tab-border:0;--tab-text:#8f89b8;--tab-on:#5fe0ff;
+  --tab-inset:0px;--tab-bottom:0px;--tab-h:82px;--tab-pad-b:16px;--r-tab:24px 24px 0 0;--tab-bg:rgba(14,12,31,.98);--tab-shadow:0 -1px 0 rgba(160,150,255,.18);--tab-border:0;--tab-text:#8f89b8;--tab-on:#5fe0ff;
   --fab-bottom:100px;--fab-bg:linear-gradient(100deg,#22c9ff,#7b4dff 52%,#f0389c);--fab-text:#fff;--fab-shadow:0 8px 26px rgba(123,77,255,.5);
   --rail-w:220px;--rail-bg:#0c0a1b;--rail-border:1px solid rgba(160,150,255,.14);--rail-on-bg:rgba(95,224,255,.12);--rail-on-text:#5fe0ff;
   --toast-bg:#241e4a;--toast-text:#fff;
@@ -213,3 +213,5 @@ textarea.t-input,.t-input.area{height:auto;min-height:100px;padding:12px 16px;li
 @media (max-width:899px){.t-tab.add{position:relative;font-size:0;gap:0}}
 @media (max-width:899px){.t-tab.add .t-tab-icon{width:60px;height:60px;margin-top:-30px;border-radius:50%;color:#fff;background:radial-gradient(circle at 32% 26%,#b8f4ff,#22c9ff 26%,#7b4dff 62%,#f0389c);box-shadow:0 0 0 5px #0e0c1f,0 0 30px rgba(123,77,255,.8)}}
 .t-seg{box-sizing:border-box;min-height:38px;padding:6px 8px}
+/* 贴底的菜单栏：把系统横条（手势条）的高度加在栏里，内容不会从下面露出来 */
+@media (max-width:899px){.t-tabbar{bottom:0;height:calc(var(--tab-h) + max(0px, env(safe-area-inset-bottom) - 12px));padding-bottom:calc(var(--tab-pad-b) + max(0px, env(safe-area-inset-bottom) - 12px))}}

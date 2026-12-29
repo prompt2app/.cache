@@ -15,7 +15,7 @@
   --r-btn:0;--btn-bg:#1f1030;--btn-text:#2ef2ff;--btn-border:0;--primary-fill:linear-gradient(100deg,#e01cb9,#6a1fd6);--on-primary:#fff;--primary-shadow:none;
   --r-input:0;--input-bg:#12071d;--input-border:1px solid rgba(46,242,255,.42);
   --seg-pad:3px;--r-seg:0;--seg-bg:#180b26;--r-seg-item:0;--seg-item-bg:transparent;--seg-item-shadow:none;--seg-on-bg:linear-gradient(100deg,#e01cb9,#6a1fd6);--seg-on-text:#fff;--seg-on-shadow:none;
-  --tab-inset:0px;--tab-bottom:0px;--tab-h:80px;--tab-pad-b:16px;--r-tab:0;--tab-bg:rgba(14,5,24,.95);--tab-shadow:0 -1px 0 #2ef2ff,0 -6px 22px rgba(255,43,214,.32);--tab-border:0;--tab-text:#9585ae;--tab-on:#2ef2ff;
+  --tab-inset:0px;--tab-bottom:0px;--tab-h:80px;--tab-pad-b:16px;--r-tab:0;--tab-bg:rgba(14,5,24,.985);--tab-shadow:0 -1px 0 #2ef2ff,0 -6px 22px rgba(255,43,214,.32);--tab-border:0;--tab-text:#9585ae;--tab-on:#2ef2ff;
   --fab-bottom:100px;--fab-bg:linear-gradient(100deg,#e01cb9,#6a1fd6);--fab-text:#fff;--fab-shadow:0 0 22px rgba(255,43,214,.5);
   --rail-w:220px;--rail-bg:#0e0518;--rail-border:1px solid rgba(255,43,214,.3);--rail-on-bg:rgba(46,242,255,.12);--rail-on-text:#2ef2ff;
   --toast-bg:#2a1240;--toast-text:#fff;
@@ -35,3 +35,5 @@
 @media (max-width:899px){.t-tab.add{font-size:0;gap:0}}
 @media (max-width:899px){.t-tab.add .t-tab-icon{width:48px;height:48px;color:#fff;background:linear-gradient(100deg,#e01cb9,#6a1fd6);clip-path:var(--cut-s)}}
 .t-seg{box-sizing:border-box;min-height:38px;padding:6px 8px}
+/* 贴底的菜单栏：把系统横条（手势条）的高度加在栏里，内容不会从下面露出来 */
+@media (max-width:899px){.t-tabbar{bottom:0;height:calc(var(--tab-h) + max(0px, env(safe-area-inset-bottom) - 12px));padding-bottom:calc(var(--tab-pad-b) + max(0px, env(safe-area-inset-bottom) - 12px))}}

@@ -36,3 +36,5 @@
   }
   .t-grid{background:#1c1c1e}
 }
+/* 贴底的菜单栏：把系统横条（手势条）的高度加在栏里，内容不会从下面露出来 */
+@media (max-width:899px){.t-tabbar{bottom:0;height:calc(var(--tab-h) + max(0px, env(safe-area-inset-bottom) - 12px));padding-bottom:calc(var(--tab-pad-b) + max(0px, env(safe-area-inset-bottom) - 12px))}}
