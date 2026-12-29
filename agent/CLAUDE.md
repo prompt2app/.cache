@@ -391,7 +391,35 @@ Deliver the front end, the backend and the database together:
 - **Database: MySQL 8.** `db/schema.sql` (all tables with primary keys, foreign keys / indexes, comments in the
   user's language) and `db/seed.sql` (an admin account — say its default password in the docs and that it must be
   changed — plus a little sample data).
-- **`docker-compose.yml`** at the root: `mysql` (runs `db/*.sql` on first start), `server`, and `web` (nginx serving
+- **`技术架构：…` (Tech stack) in the request** is the user's pick from the list on the site; build exactly that one:
+  - `Node.js + MySQL` — the backend and database described above.
+  - `Node.js + SQLite` — the light stack, see the next point.
+  - `Spring Boot + MySQL`, `Python FastAPI + MySQL` — that backend in `server/`, MySQL 8 and the same docker-compose.
+  - `JeecgBoot` — the JeecgBoot rules above.
+- **Light stack: Node.js 24 + TypeScript + Express + SQLite, one process, one container.** Everything asked of the default
+  backend above holds (JWT login, bcryptjs, roles checked on every route, transactions, validation, `{code, message, data}`),
+  with these differences:
+  - Database: the built-in `node:sqlite` (`DatabaseSync`), no native package. The file is `$DATA_DIR/app.db` (`DATA_DIR` defaults
+    to `./data`, created when missing). On opening: `PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000`.
+    Prepared statements only. A transaction is `BEGIN IMMEDIATE` … `COMMIT` / `ROLLBACK` in one helper, and nothing inside it
+    awaits (the connection is shared). Money is stored as integer 分, times as text.
+  - Tables: numbered files `server/sql/001_init.sql`, `002_….sql`, applied in order at start, each in a transaction, with
+    `PRAGMA user_version` as the record of what ran. There is **no `db/` folder**. A released file is never edited: a revision
+    that changes tables adds the next number, so the user's data survives an update.
+  - First start on an empty database creates the admin account (default password in the docs, to be changed) and a little sample
+    data; `SEED_DEMO=0` leaves the sample data out.
+  - The server also serves the website: the H5 build from `WEB_DIR` (default `../uniapp/dist/build/h5`), unknown non-API paths
+    → `index.html`. It listens on `process.env.PORT || 3000` and `process.env.HOST || '0.0.0.0'`.
+  - `JWT_SECRET`: from the environment, else created once and kept in `$DATA_DIR/jwt.key` (mode 600). Starting needs no settings.
+  - `GET /api/health` runs a query and answers 200; the login is `POST /api/auth/login`. Wrong details answer 4xx, never 5xx.
+  - `npm run build` (tsc), `npm start`, `npm test`. Tests use a real `:memory:` database with the real SQL files and cover login,
+    a refused role, and every main flow.
+  - `docker-compose.yml` has the single service `web` (`ports: ["8080:3000"]`, a named volume on `/data`, `DATA_DIR=/data`), built
+    by a root `Dockerfile`: a stage that builds the H5 and writes `static/config.js` with `apiBaseUrl: location.origin`, a stage
+    that builds the server, then `node:24-bookworm-slim` with both, running as the `node` user (`/data` owned by it).
+  - The factory starts the built server on an empty data folder, asks `/api/health`, tries a wrong login, then starts it again on
+    the same data. Do the same yourself, then sign in as each role with `curl` and walk the main flow before finishing.
+- **`docker-compose.yml`** at the root (MySQL stacks): `mysql` (runs `db/*.sql` on first start), `server`, and `web` (nginx serving
   the H5 build and proxying `/api` to the server), so `docker compose up -d` starts everything. A `server/Dockerfile`.
 - If the user names another backend language, framework or database (Python, Spring Boot, Go, PostgreSQL…), use
   that instead, as in the section above (same depth: auth, roles, CRUD, transactions, tests, Dockerfile). If they name **JeecgBoot**, the JeecgBoot rules above replace this section's front end, backend, database

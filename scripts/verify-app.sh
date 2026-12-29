@@ -158,6 +158,12 @@ if [ -f server/package.json ]; then
   )
 fi
 
+# The light business stack (node:sqlite) needs no database server, so it is started for real (business-smoke.sh).
+if [ "${APP_KIND:-}" = "business" ] && [ -f server/package.json ] && ! $has_jeecg && \
+   grep -rqs --include='*.ts' --include='*.js' --include='*.mjs' --exclude-dir=node_modules --exclude-dir=dist 'node:sqlite' server; then
+  gates+=("bash '$here/business-smoke.sh' \"\$PWD/server\"")
+fi
+
 # A JeecgBoot module: merged into the official source, compiled, SQL run, started, APIs called (verify-jeecg.sh).
 if $has_jeecg; then
   gates+=("bash '$here/verify-jeecg.sh' \"\$PWD\"")
