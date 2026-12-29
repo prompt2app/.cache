@@ -11,7 +11,8 @@ port=$(node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{
 fail() { echo "business-smoke: $1"; echo "--- server log"; tail -c 4000 "$tmp/log"; exit 1; }
 code() { curl -s -o "$tmp/body" -m 10 -w '%{http_code}' "$@" 2>/dev/null; }
 if [ -f requirements.txt ]; then
-  { python3 -m venv "$tmp/venv" && "$tmp/venv/bin/pip" install -q --disable-pip-version-check -r requirements.txt pytest httpx; } >"$tmp/log" 2>&1 \
+  py=$(command -v python3.12 || command -v python3)  # the version the app is written for, where there is one
+  { "$py" -m venv "$tmp/venv" && "$tmp/venv/bin/pip" install -q --disable-pip-version-check -r requirements.txt pytest httpx; } >"$tmp/log" 2>&1 \
     || fail "requirements.txt could not be installed"
   PATH="$tmp/venv/bin:$PATH"; export PATH PYTHONDONTWRITEBYTECODE=1
   if [ -d tests ]; then DATA_DIR="$tmp/test-data" python -m pytest -q -p no:cacheprovider tests >"$tmp/log" 2>&1 || fail "pytest failed"; fi
