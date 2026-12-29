@@ -2232,6 +2232,12 @@ jobs:
         with: { node-version: 22 }
       - uses: dtolnay/rust-toolchain@stable
         if: steps.kind.outputs.native != 'true'
+      - name: Restore this app's own dependencies
+        if: steps.kind.outputs.native != 'true' && vars.DISABLE_APP_DEPS != '1'
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: bash
+        run: bash scripts/app-deps.sh restore windows || { rm -rf app/src-tauri/target; echo '::warning::kept dependencies unavailable'; }
       - name: Restore verified Windows dependencies
         if: steps.kind.outputs.native != 'true' && vars.DISABLE_PACK_SEED != '1'
         shell: bash
@@ -2284,6 +2290,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.kind.outputs.native != 'true'
         with: { name: bin-windows, path: out/*, if-no-files-found: error, retention-days: 1 }
+      - name: Keep this app's dependencies for its next pack
+        if: steps.kind.outputs.native != 'true' && vars.DISABLE_APP_DEPS != '1'
+        timeout-minutes: 3
+        continue-on-error: true
+        shell: bash
+        run: bash scripts/app-deps.sh save windows
 
   macos:
     needs: [generate, prepare]
@@ -2332,6 +2344,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         if: steps.kind.outputs.native != 'true'
         with: { targets: "aarch64-apple-darwin,x86_64-apple-darwin" }
+      - name: Restore this app's own dependencies
+        if: steps.kind.outputs.native != 'true' && vars.DISABLE_APP_DEPS != '1'
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: bash
+        run: bash scripts/app-deps.sh restore macos || { rm -rf app/src-tauri/target; echo '::warning::kept dependencies unavailable'; }
       - name: Restore verified Mac dependencies
         if: steps.kind.outputs.native != 'true' && vars.DISABLE_MAC_SEED != '1'
         shell: bash
@@ -2378,6 +2396,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.kind.outputs.native != 'true'
         with: { name: bin-macos, path: out/*, if-no-files-found: error, retention-days: 1, overwrite: true }
+      - name: Keep this app's dependencies for its next pack
+        if: steps.kind.outputs.native != 'true' && vars.DISABLE_APP_DEPS != '1'
+        timeout-minutes: 3
+        continue-on-error: true
+        shell: bash
+        run: bash scripts/app-deps.sh save macos
 
   # No runner for `macos` within a minute: ask a second time next to it, and keep the one that starts first
   # (scripts/mac-race.py says why). Windows and Android build and are published meanwhile.
