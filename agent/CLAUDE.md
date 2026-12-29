@@ -136,7 +136,9 @@ The factory packages it with the project's own Gradle wrapper instead of Tauri:
   - The pet's window: `transparent: true`, `decorations: false`, `shadow: false`, `alwaysOnTop: true`, `skipTaskbar: true`,
     `resizable: false`, just as large as the pet and its speech bubble; `html, body` with a transparent background. Transparency
     on macOS needs `"macOSPrivateApi": true` under `app` in `tauri.conf.json` and the `macos-private-api` feature of the
-    `tauri` crate.
+    `tauri` crate. Also `acceptFirstMouse: true` (else the first click on macOS is lost), `focus: false`, and `visible: false`
+    with `show()` in `setup` once it is placed, so it does not flash in the middle. No Dock icon on macOS:
+    `app.set_activation_policy(tauri::ActivationPolicy::Accessory)` behind `#[cfg(target_os = "macos")]`.
   - The user drags it anywhere (`startDragging` after the pointer moved a few pixels, so a click still counts as a click;
     capability `core:window:allow-start-dragging` and the other `core:window:allow-*` it calls). The position is kept for the
     next start and pulled back onto a visible screen when that monitor is gone. Showing it never takes the keyboard focus.
