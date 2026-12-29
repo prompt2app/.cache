@@ -53,6 +53,7 @@ import sys
 import tempfile
 import threading
 import time
+import traceback
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -854,7 +855,9 @@ class Session:
             self.finish(jid, {"status": "failed", "message": "开发环境到时间了，这次修改没有完成，请重新发送。", "refund": True})
             raise
         except Exception as err:  # noqa: BLE001 - one bad round must never end the session
-            log(f"::warning::round {jid} crashed: {err!r}")
+            # Where it broke, as file:line only: this log is public, so no source text or values.
+            where = " < ".join(f"{os.path.basename(f.filename)}:{f.lineno}" for f in reversed(traceback.extract_tb(err.__traceback__)))
+            log(f"::warning::round {jid} crashed: {err!r} at {where}")
             self.restore()
             shutil.rmtree(self.rounds / jid, ignore_errors=True)
             if not self.cancel.is_set():
@@ -1198,6 +1201,9 @@ class Session:
             subprocess.run(["zip", "-qr", str(src_zip), slug, "-x", "*/node_modules/*", "*/target/*", "*/.DS_Store"],
                            cwd=str(tmp), check=True)
             app, version = publish.read_meta(src_zip, slug)
+            # A native Android project: only what it has a project for (desktop/, uniapp/) can be packed, as in publish.py.
+            # Read here: src_zip is gone once this temporary folder closes.
+            parts = {"android"} | publish.project_parts(src_zip) if publish.is_native_android(src_zip) else None
             slug = "".join(c for c in (app.get("slug") or slug).lower() if c.isalnum() or c == "-")[:60] or slug
             name = f"{slug}-{version}-source.zip"
             shutil.copy2(src_zip, rdir / name)
@@ -1260,8 +1266,6 @@ class Session:
                     log("::warning::mini-program web preview: npm install failed")
             except (OSError, subprocess.TimeoutExpired) as err:
                 log(f"::warning::mini-program web preview build failed: {err}")
-        # A native Android project: only what it has a project for (desktop/, uniapp/) can be packed, as in publish.py.
-        parts = {"android"} | publish.project_parts(src_zip) if publish.is_native_android(src_zip) else None
         for p in publish.PLATFORM_ORDER:
             if p in plats and p != "h5":
                 states[p] = "unbuilt" if parts is None or p in parts else "skipped"  # installers and the mini-program wait for 打包
