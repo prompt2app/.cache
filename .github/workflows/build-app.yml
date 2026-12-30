@@ -386,6 +386,7 @@ jobs:
           if [ "$CLONE" = "true" ]; then
             export CLONE_PACK="$RUNNER_TEMP/cpack" CLONE_DIR="$RUNNER_TEMP/clone"
             mkdir -p "$CLONE_DIR"
+            export BRIEF=0  # the 需求文档 on the page could quote the private pack
             task="$task This is a clone job (一键复刻): first read \$CLONE_PACK/CLONE.md and follow it together with CLAUDE.md."
           fi
           # The existing app's file list + app.json (scripts/project-map.py): fewer find / ls steps.

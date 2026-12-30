@@ -52,5 +52,7 @@ print(json.dumps({"status": "generating", "message": msg}, ensure_ascii=False))
 PY
 ) || exit 0
 "$here/callback.sh" "$body"
+# The page lists them under 参考素材 (a new app only; src/brief.js in the Worker ignores the rest).
+if [ -z "${MODE:-}" ]; then timeout 90 python3 "$here/brief.py" "$work" "${list[@]}" || echo "::warning::brief stopped"; fi
 du -sh "$work/ref-web" 2>/dev/null | cut -f1 || true
 exit 0

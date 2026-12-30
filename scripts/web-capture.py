@@ -12,7 +12,8 @@ Usage:  python3 scripts/web-capture.py <out dir> <url> [<url> ...] [--max-pages 
 
   <out dir>/images/NN-MM.jpg    with --images (scripts/read-web.sh, for apps): the pictures inside page NN's content, in
                                 full; the text marks where each one stands: ［图 MM：images/NN-MM.jpg］
-  <out dir>/result.json         {"asked", "read", "failed": [addresses the user gave that could not be read], "images"}
+  <out dir>/result.json         {"asked", "read", "failed": [addresses the user gave that could not be read], "images",
+                                "pages": [{"url", "title", "chars", "images", "shots"}]}
 
 Starting from each address it also opens the same site's main pages (product, features, cases, pricing, docs ...)
 found in its menus, up to --max-pages pages in all. Only public http(s) addresses; never local or private ones.
@@ -253,7 +254,7 @@ def main():
     if len(args) < 2:
         print(__doc__, file=sys.stderr)
         return 2
-    out, starts, failed, pictures = args[0], [], [], 0
+    out, starts, failed, pictures, pages = args[0], [], [], 0, []
     for u in args[1:]:
         u = urldefrag(u.strip().rstrip("。，,.;；)）】」'\""))[0]
         if u and u not in starts and public(u):
@@ -273,6 +274,13 @@ def main():
             n += 1
             if not grab_pdf(u, out, n, lines):
                 failed.append(u)
+            else:
+                try:
+                    chars = os.path.getsize(f"{out}/pdf/{n:02d}.txt") // 3
+                except OSError:
+                    chars = 0
+                pages.append({"url": u, "title": os.path.basename(urlparse(u).path), "chars": chars, "shots": [],
+                              "images": sorted(f"pdf/{p}" for p in os.listdir(f"{out}/pdf") if p.startswith(f"{n:02d}-p"))})
         else:
             web.append(u)
     if web:
@@ -354,6 +362,7 @@ def main():
                     lines.append(f"## {n:02d}. {title}\n\n- 地址：{page.url}\n- 文字：`pages/{n:02d}.md`（{len(text)} 字）\n- 截图（{W}x{H}，从页面顶部往下）：" +
                                  "、".join(f"`{s}`" for s in shots) + "\n" +
                                  (f"- 正文图片原图 {len(kept)} 张：" + "、".join(f"`{x}`" for x in kept.values()) + "\n" if kept else ""))
+                    pages.append({"url": page.url, "title": title, "chars": len(text), "images": list(kept.values()), "shots": shots})
                     if urlparse(page.url).hostname in ARTICLE_HOSTS:
                         continue
                     # Same-site pages from this one's menus, the useful ones first.
@@ -382,7 +391,7 @@ def main():
     elif failed:
         lines.append("## 没有读到的网址\n\n" + "\n".join(f"- {u}" for u in failed) + "\n")
     with open(f"{out}/result.json", "w", encoding="utf-8") as f:
-        json.dump({"asked": len(starts) + sum(u not in starts for u in failed), "read": n, "failed": failed, "images": pictures}, f, ensure_ascii=False)
+        json.dump({"asked": len(starts) + sum(u not in starts for u in failed), "read": n, "failed": failed, "images": pictures, "pages": pages}, f, ensure_ascii=False)
     with open(f"{out}/index.md", "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     print(f"web-capture: {n} pages/files, {pictures} pictures, {len(failed)} addresses not read")

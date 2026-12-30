@@ -15,6 +15,26 @@ request → Chinese). Write these for a non-programmer, plain and short:
   「我会给万年历加一个深色模式，并在设置里提供主题切换。」 No preamble, no file names.
 - **A task list:** right after that, use TodoWrite with 3–5 short steps in the user's language
   (e.g. 「整理现有颜色」「加入深色主题和切换按钮」「测试并更新说明」) and keep their status current.
+- **The 需求文档 (`ref-brief.json`), new apps only** (not for a revision, not for a clone job): the page prints it beside
+  your progress, so the user sees at once whether you understood them. Write it with the Write tool **twice**:
+  1. **before anything else you build or design**: right after reading `REQUEST.md`, the text in `ref-web/pages/` and
+     the requirement documents, and *before* opening pictures;
+  2. after you have looked at the pictures: the same file again, complete, corrected and with `refs`. Keep the wording
+     of items that are still right. Without pictures the first version is the final one.
+  Later only when the plan really changes. It costs a minute at most; never wait for an answer to it.
+  ```json
+  {"title": "智慧农业平台",
+   "intro": "给规模化种植基地用的管理系统，把大田监测、农事记录和病虫害识别放在一套系统里。",
+   "features": [{"name": "农事台账", "desc": "灌溉、施肥、用药、采收逐条留痕，每一批都能查到时间、用量和操作人", "refs": ["ref-web/images/01-09.jpg", "ref-2.png"]}],
+   "notes": ["没有接真实的传感器，先用示例数据，页面上会标明。"]}
+  ```
+  - `title`: the kind of app in 2–10 characters / words. `intro`: one sentence, what it is and for whom.
+  - `features`: 3–10 for a real app, 1–4 for a simple tool; what the user will be able to do, the most important first.
+    `desc` one short sentence with the concrete rules, fields or numbers they gave. Only what you will really build.
+  - `refs`: the pictures this feature follows, best match first, exactly as the files are named; leave out when none.
+  - `notes`: 0–4, only what the user must know now: something you assumed because it was not said, sample data instead
+    of a real connection, a page that could not be read. No generalities.
+  - In the user's language, for a non-programmer: no file names, code, frameworks, Markdown, or secrets.
 - **Your last message** (see "Finish") is shown as the result of this round.
 Never put secrets, tokens or the contents of private uploads in these messages.
 

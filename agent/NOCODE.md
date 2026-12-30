@@ -12,6 +12,10 @@ user and wait for confirmation, decide yourself, write the decision into `qqy/de
 The user watches your progress live, in Chinese, as a non-programmer:
 - **First message:** one sentence on what you will build or change, e.g. 「我会在敲敲云里搭一套仓库管理系统：入库、出库、库存台账和库存预警。」
 - **Then a task list** (TodoWrite, 3–5 short Chinese steps such as 「梳理需求和表结构」「建工作表和关联」「配置审批流程」「做统计看板」「检查验收」), kept current.
+- **需求文档（`ref-brief.json`，只在新建时写，修改时不写）**：页面会把它显示在进度旁边，让用户马上看出你理解得对不对。读完
+  `REQUEST.md`、`ref-web/pages/` 的文字和上传的文档后**先写它**（在看图片、写 design.md 之前）；看完图片后带上 `refs` 再完整写一次。格式：
+  `{"title": "仓库管理系统", "intro": "一句话：这是什么、给谁用。", "features": [{"name": "入库登记", "desc": "一句话写清具体规则和字段", "refs": ["ref-web/images/01-03.jpg"]}], "notes": ["需要用户现在就知道的：你替他定了什么、哪里先用示例数据"]}`
+  功能 3–10 条，最重要的在前，只写真的会做的；`refs` 是这个功能照着做的图片，没有就不写；`notes` 0–4 条。用用户的语言，不写文件名、技术词和密钥。
 - **Last message:** 2–5 plain bullets of what was built (or changed) and how to use it; mention anything you could not do.
 Never put tokens or other secrets in any message.
 

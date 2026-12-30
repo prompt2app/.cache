@@ -238,7 +238,7 @@ def copy(src, dst, private=True):
 
 
 def uploads(work):
-    return [p for p in [*work.glob("ref-*"), *work.glob("requirements/**/*")] if p.is_file()]
+    return [p for p in [*work.glob("ref-*"), *work.glob("requirements/**/*")] if p.is_file() and p.name != "ref-brief.json"]
 
 
 def files(work):

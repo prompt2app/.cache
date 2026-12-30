@@ -214,6 +214,8 @@ class State:
             d = clip(inp.get("pattern") or inp.get("path"), 60)
         else:
             d = name
+        if d.endswith(BRIEF_FILE):
+            d = "需求文档"
         self.n += 1
         self.items = (self.items + [{"k": kind, "d": clip(d, 90)}])[-10:]
         entry = {"k": kind, "d": clip(d, 120)}
@@ -633,6 +635,93 @@ class Live:
         return False
 
 
+# ---- 需求文档 while the app is made ----
+
+BRIEF_FILE = "ref-brief.json"
+BRIEF_PICS = 40
+
+
+def brief_pics(workdir):
+    """The pictures the page shows, in order, as paths inside ref-web/: each page's own, else the top of its screenshot."""
+    try:
+        with open(os.path.join(workdir, "ref-web", "result.json"), encoding="utf-8") as f:
+            pages = json.load(f).get("pages") or []
+    except (OSError, ValueError, AttributeError):
+        return []
+    return [x for p in pages for x in (p.get("images") or (p.get("shots") or [])[:1])][:BRIEF_PICS]
+
+
+def brief_ref(path, pics):
+    """A picture the AI names -> its number on the page ("u2": the user's upload ref-2.*), None when it is neither."""
+    p = str(path or "").strip().lstrip("./")
+    p = p.split("ref-web/", 1)[-1]
+    if p in pics:
+        return pics.index(p) + 1
+    m = re.fullmatch(r"ref-(\d{1,2})\.[a-z]+", p)
+    return f"u{int(m.group(1))}" if m else None
+
+
+def brief_url():
+    m = re.match(r"^(https?://[^/]+)/api/callback/([0-9a-f-]{36})$", os.environ.get("CALLBACK_URL", ""))
+    return f"{m.group(1)}/api/factory/jobs/{m.group(2)}/brief" if m else ""
+
+
+def post_brief(body, secret):
+    raw = json.dumps(body, ensure_ascii=False).encode()
+    req = urllib.request.Request(brief_url(), data=raw, method="POST", headers=signed_headers(secret, raw))
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return 200 <= resp.status < 300
+
+
+class Brief:
+    """ref-brief.json, which the AI writes for a new app (agent/CLAUDE.md): sent to the page each time it changes.
+    BRIEF=0 turns it off (一键复刻: the text could quote the private pack)."""
+
+    def __init__(self, workdir):
+        self.dir, self.secret, self.seen = workdir, KEY["secret"], None
+        self.on = bool(self.secret and brief_url()) and os.environ.get("BRIEF", "1") != "0" and not os.environ.get("MODE")
+
+    def tick(self):
+        if not self.on:
+            return
+        path = os.path.join(self.dir, BRIEF_FILE)
+        try:
+            st = os.stat(path)
+        except OSError:
+            return
+        key = (st.st_mtime_ns, st.st_size)
+        if key == self.seen:
+            return
+        try:
+            d = json.loads(read_small(path, 40_000).decode("utf-8"))
+        except (OSError, ValueError):
+            return  # half written: the next second has it
+        self.seen = key
+        if not isinstance(d, dict):
+            return
+        pics = brief_pics(self.dir)
+        features = []
+        for f in d.get("features") if isinstance(d.get("features"), list) else []:
+            if isinstance(f, dict):
+                refs = f.get("refs") if isinstance(f.get("refs"), list) else []
+                features.append({"name": mask(f.get("name")), "desc": mask(f.get("desc")),
+                                 "refs": [r for r in (brief_ref(x, pics) for x in refs) if r]})
+        notes = d.get("notes") if isinstance(d.get("notes"), list) else []
+        try:
+            post_brief({"doc": {"title": mask(d.get("title")), "intro": mask(d.get("intro")), "features": features,
+                                "notes": [mask(n) for n in notes]}}, self.secret)
+        except urllib.error.HTTPError as err:
+            if err.code == 404:  # a site without it: stop trying
+                self.on = False
+            print(f"::warning::brief upload failed: HTTP {err.code}")
+        except Exception as err:  # noqa: BLE001 - best effort
+            print(f"::warning::brief upload failed: {type(err).__name__}")
+
+
+def mask(v):
+    return SECRETISH.sub("…", v) if isinstance(v, str) else ""
+
+
 def watch(log, stop, workdir=None):
     relay = Relay(log)  # before the key file is gone: the AI may start writing to the log right after
     load_secret()
@@ -642,6 +731,7 @@ def watch(log, stop, workdir=None):
     except Exception as err:  # noqa: BLE001
         print(f"::warning::live code off: {err}")
         live = None
+    brief = Brief(workdir or os.getcwd())
     while True:
         done = os.path.exists(stop)
         if live:
@@ -666,6 +756,10 @@ def watch(log, stop, workdir=None):
             if os.path.exists(stop):
                 break
             time.sleep(1)
+            try:
+                brief.tick()
+            except Exception as err:  # noqa: BLE001
+                print(f"::warning::brief: {type(err).__name__}")
             try:
                 # Every second: a report is checked against the log while that run's end is still the log's last.
                 relay.run()
