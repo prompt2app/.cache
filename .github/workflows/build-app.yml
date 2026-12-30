@@ -316,6 +316,16 @@ jobs:
           fi
           du -sh "$RUNNER_TEMP/clone"/* 2>/dev/null || true
 
+      # 用户给的网址 (an article, a product site): its text, screenshots and pictures in work/ref-web/ (scripts/read-web.sh),
+      # so the app follows what is really there. Tells the page what was read. Never fails the job.
+      - name: Read the web pages the user gave
+        if: steps.prep.outputs.clone != 'true' && steps.prep.outputs.packfix != 'true'
+        continue-on-error: true
+        timeout-minutes: 7
+        env:
+          MODE: ${{ inputs.mode }}
+        run: scripts/read-web.sh work
+
       - name: Resolve model
         id: model
         run: |
@@ -681,8 +691,7 @@ jobs:
           PYV
           fi
           # The reference images and requirement documents are private: they must never reach the source zip (public release).
-          rm -f work/ref-*
-          rm -rf work/requirements
+          rm -rf work/ref-* work/requirements
           rm -rf work/node_modules work/dist work/src-tauri/target work/src-tauri/gen work/CLAUDE.md work/REQUEST.md
           rm -rf work/uniapp/node_modules work/uniapp/dist work/uniapp/unpackage
           rm -rf work/desktop/node_modules work/desktop/dist work/desktop/src-tauri/target work/desktop/src-tauri/gen
@@ -801,6 +810,15 @@ jobs:
 
       - name: 敲敲云 credentials
         run: scripts/qqy-creds.sh
+
+      # 用户给的网址 (an article, a product site): its text, screenshots and pictures in work/ref-web/ (scripts/read-web.sh),
+      # so the app follows what is really there. Tells the page what was read. Never fails the job.
+      - name: Read the web pages the user gave
+        continue-on-error: true
+        timeout-minutes: 7
+        env:
+          MODE: ${{ inputs.mode }}
+        run: scripts/read-web.sh work
 
       - name: Resolve model
         id: model
@@ -942,7 +960,7 @@ jobs:
           json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
           PYV
           # Private uploads never reach the source zip; nor the agent's instructions, nor the skills' caches.
-          rm -f work/ref-* work/CLAUDE.md
+          rm -rf work/ref-* work/CLAUDE.md
           rm -rf work/requirements work/qqy/_cache work/qqy/_jobs work/qqy/_noapp
           [ -f work/REQUEST.orig.md ] && mv work/REQUEST.orig.md work/REQUEST.md
           grep -rIl -E 'eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.' work && { echo "::error::a token was written into the workspace"; exit 1; } || true

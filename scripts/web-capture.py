@@ -2,7 +2,7 @@
 """Reads the web pages a user gave (their product site, an online PDF) for a PPT / 文档 job: the text of each page and
 real screenshots, so the deck can describe the product with its real content and show its real screens.
 
-Usage:  python3 scripts/web-capture.py <out dir> <url> [<url> ...] [--max-pages 10]
+Usage:  python3 scripts/web-capture.py <out dir> <url> [<url> ...] [--max-pages 10] [--images]
         python3 scripts/web-capture.py --urls <this request.txt> <REQUEST.md> <generate|revise>   (prints the addresses)
 
   <out dir>/index.md            what was read: each page's title, address, text file and screenshots
@@ -10,11 +10,18 @@ Usage:  python3 scripts/web-capture.py <out dir> <url> [<url> ...] [--max-pages 
   <out dir>/shots/NN-a.png ...  screenshots of page NN, 1440x900 each: the top of the page, then further down
   <out dir>/pdf/NN.txt, NN-p1.png ...  an online PDF: its text, and its first pages as pictures
 
+  <out dir>/images/NN-MM.jpg    with --images (scripts/read-web.sh, for apps): the pictures inside page NN's content, in
+                                full; the text marks where each one stands: ［图 MM：images/NN-MM.jpg］
+  <out dir>/result.json         {"asked", "read", "failed": [addresses the user gave that could not be read], "images"}
+
 Starting from each address it also opens the same site's main pages (product, features, cases, pricing, docs ...)
 found in its menus, up to --max-pages pages in all. Only public http(s) addresses; never local or private ones.
 Fails soft: a page that does not load is skipped; the script always ends with exit code 0 when it wrote index.md.
 """
+import hashlib
+import io
 import ipaddress
+import json
 import os
 import re
 import socket
@@ -35,6 +42,12 @@ GOOD = re.compile(r"产品|功能|特性|特色|介绍|方案|解决|案例|客�
 # Followed last: rarely what an introduction needs (long logs, videos, downloads, support desks).
 LOW = re.compile(r"日志|更新|log|changelog|release|视频|video|教程|下载|download|会员|vip|支持|help|support|faq|常见问题|"
                  r"备案|beian|privacy|隐私|terms|条款|github\.com|gitee\.com|bilibili", re.I)
+# An article: its links lead to other articles, not to more of the same product.
+ARTICLE_HOSTS = {"mp.weixin.qq.com"}
+# A page that opened but only says "prove you are human" / "deleted": nothing of what the user meant was read.
+BLOCKED = re.compile(r"环境异常|完成验证后即可继续访问|该内容已被发布者删除|此内容因违规无法查看|链接已过期|"
+                     r"verify you are human|checking your browser|just a moment|enable javascript and cookies", re.I)
+IMAGES_PER_PAGE, IMAGES_ALL, IMAGE_SIDE = 30, 40, 1800
 BAD = re.compile(r"login|signin|sign-in|register|signup|logout|cart|account|javascript:|mailto:|tel:|登录|注册|"
                  r"\.(zip|exe|dmg|apk|msi|tar|gz|rar|7z|mp4|mp3|jpg|jpeg|png|gif|svg|webp)(\?|$)", re.I)
 
@@ -102,14 +115,16 @@ def grab_pdf(url, out, n, lines):
 TEXT_JS = r"""() => {
   const skip = new Set(["SCRIPT","STYLE","NOSCRIPT","SVG","IFRAME","CANVAS","VIDEO","TEMPLATE"]);
   const out = [];
+  const pics = (el) => { for (const i of el.querySelectorAll("img[data-p2a-pic]")) out.push(`[[p2a-pic-${i.dataset.p2aPic}]]`); };
   const walk = (el) => {
+    if (el.tagName === "IMG" && el.dataset.p2aPic) { out.push(`[[p2a-pic-${el.dataset.p2aPic}]]`); return; }
     if (skip.has(el.tagName)) return;
     const st = getComputedStyle(el);
     if (st.display === "none" || st.visibility === "hidden") return;
     const t = el.tagName;
-    if (/^H[1-4]$/.test(t)) { const s = el.innerText.trim(); if (s) out.push("\n" + "#".repeat(+t[1]) + " " + s.replace(/\s+/g, " ")); return; }
+    if (/^H[1-4]$/.test(t)) { const s = el.innerText.trim(); if (s) out.push("\n" + "#".repeat(+t[1]) + " " + s.replace(/\s+/g, " ")); pics(el); return; }
     if (t === "P" || t === "LI" || t === "TD" || t === "TH" || t === "FIGCAPTION" || t === "BLOCKQUOTE") {
-      const s = el.innerText.trim().replace(/\s+/g, " "); if (s) out.push((t === "LI" ? "- " : "") + s); return;
+      const s = el.innerText.trim().replace(/\s+/g, " "); if (s) out.push((t === "LI" ? "- " : "") + s); pics(el); return;
     }
     let own = "";
     for (const n of el.childNodes) if (n.nodeType === 3) own += n.textContent;
@@ -120,6 +135,23 @@ TEXT_JS = r"""() => {
   walk(document.body);
   const seen = new Set();
   return out.filter((l) => { const k = l.trim(); if (!k || seen.has(k)) return false; seen.add(k); return true; }).join("\n");
+}"""
+
+# The pictures of the page's content (the article when there is one), numbered in reading order. Lazy pictures keep
+# their real address in data-src; ones already known to be small (icons, avatars) are left out.
+PICS_JS = r"""(max) => {
+  const root = document.querySelector("#js_content") || document.querySelector("article") || document.querySelector("main") || document.body;
+  const out = [], seen = new Set();
+  for (const i of root.querySelectorAll("img")) {
+    if (out.length >= max) break;
+    const lazy = i.dataset.src || i.dataset.original || i.dataset.lazySrc || "";
+    if (i.naturalWidth > 1 && !lazy && (i.naturalWidth < 240 || i.naturalHeight < 120)) continue;
+    let u = "";
+    try { u = new URL(lazy || i.currentSrc || i.src, location.href).href; } catch { continue; }
+    if (!/^https?:/.test(u) || seen.has(u)) continue;
+    seen.add(u); i.dataset.p2aPic = String(out.length); out.push(u);
+  }
+  return out;
 }"""
 
 HIDE_FLOATS_JS = r"""(keepTop) => {
@@ -136,6 +168,56 @@ LINKS_JS = r"""() => [...document.querySelectorAll("a[href]")].map((a) => ({
   href: a.href, text: (a.innerText || a.title || "").trim().replace(/\s+/g, " ").slice(0, 40),
   nav: !!a.closest("header,nav,[class*=nav],[class*=menu],[class*=header]")
 }))"""
+
+
+def fetch_picture(ctx, url, referer):
+    """The bytes of one picture; every redirect is checked too, so it never leads to a private address."""
+    for _ in range(4):
+        if not public(url):
+            return None
+        r = ctx.request.get(url, headers={"referer": referer}, timeout=15000, max_redirects=0)
+        if r.status in (301, 302, 303, 307, 308) and r.headers.get("location"):
+            url = urljoin(url, r.headers["location"])
+            continue
+        body = r.body() if r.ok else b""
+        return body if 0 < len(body) <= 20 * 1024 * 1024 else None
+    return None
+
+
+def save_pictures(ctx, page, urls, out, n, room, seen, until):
+    """{index in urls: file} of the pictures kept: real content, not icons, each one once."""
+    from PIL import Image
+    os.makedirs(f"{out}/images", exist_ok=True)
+    kept = {}
+    for i, u in enumerate(urls):
+        if len(kept) >= room or time.time() > until:
+            break
+        try:
+            data = fetch_picture(ctx, u, page.url)
+            if not data or hashlib.sha256(data).digest() in seen:
+                continue
+            seen.add(hashlib.sha256(data).digest())
+            im = Image.open(io.BytesIO(data))
+            if im.width < 240 or im.height < 120:
+                continue
+            im = im.convert("RGBA")
+            flat = Image.new("RGB", im.size, "white")
+            flat.paste(im, mask=im.getchannel("A"))
+            flat.thumbnail((IMAGE_SIDE, IMAGE_SIDE * 3))
+            name = f"images/{n:02d}-{len(kept) + 1:02d}.jpg"
+            flat.save(f"{out}/{name}", quality=88)
+            kept[i] = name
+        except Exception as e:  # an SVG, a broken file, a slow server: the other pictures still count
+            print(f"web-capture: a picture was skipped ({type(e).__name__})", file=sys.stderr)
+    return kept
+
+
+def mark_pictures(text, kept):
+    """The markers TEXT_JS left -> where the picture's file is; markers of pictures not kept go away."""
+    def put(m):
+        name = kept.get(int(m.group(1)))
+        return f"［图 {int(name[-6:-4])}：{name}］" if name else ""
+    return re.sub(r"\n{3,}", "\n\n", re.sub(r"\[\[p2a-pic-(\d+)\]\]", put, text))
 
 
 URL_RE = re.compile(r"https?://[^\s<>\"'()（）\[\]【】「」，。、；！？]+")
@@ -166,24 +248,31 @@ def main():
         i = args.index("--max-pages")
         max_pages = max(1, min(20, int(args[i + 1])))
         del args[i:i + 2]
+    images = "--images" in args
+    args = [a for a in args if a != "--images"]
     if len(args) < 2:
         print(__doc__, file=sys.stderr)
         return 2
-    out, starts = args[0], []
+    out, starts, failed, pictures = args[0], [], [], 0
     for u in args[1:]:
         u = urldefrag(u.strip().rstrip("。，,.;；)）】」'\""))[0]
         if u and u not in starts and public(u):
             starts.append(u)
+        elif u and u not in starts:
+            failed.append(u)
     os.makedirs(f"{out}/pages", exist_ok=True)
     os.makedirs(f"{out}/shots", exist_ok=True)
     lines = ["# 用户给的网址：读到的内容和截图\n",
-             "这些是用户给的网址上真实的内容（文字 + 截图）。PPT 的内容以这里为准，截图可以裁剪后放进 PPT（见 CLAUDE.md）。\n"]
+             "这些是用户给的网址上真实的内容（文字 + 截图" + ("+ 正文里的图片原图" if images else "") + "）。" +
+             ("要做的应用以这里为准，图片要逐张看（见 CLAUDE.md）。\n" if images else
+              "PPT 的内容以这里为准，截图可以裁剪后放进 PPT（见 CLAUDE.md）。\n")]
     n = 0
     web = []
     for u in starts:
         if is_pdf(u):
             n += 1
-            grab_pdf(u, out, n, lines)
+            if not grab_pdf(u, out, n, lines):
+                failed.append(u)
         else:
             web.append(u)
     if web:
@@ -191,6 +280,7 @@ def main():
             from playwright.sync_api import sync_playwright
         except ImportError:
             lines.append("（没能打开网页：机器上没有浏览器。）\n")
+            failed += web
             web = []
     if web:
         with sync_playwright() as p:
@@ -204,11 +294,13 @@ def main():
                                                  "(KHTML, like Gecko) Chrome/131.0 Safari/537.36")
             page = ctx.new_page()
             queue = [(u, "", 0) for u in web]  # (address, link text, priority: lower first)
-            done = set()
+            done, read, seen, again = set(), set(), set(), set()
+            asked = {norm(u): u for u in web}
             hosts = {urlparse(u).hostname.removeprefix("www.") for u in web}
             t0 = time.time()
             first = n  # the PDFs read above do not count against the pages
-            while queue and n - first < max_pages and time.time() - t0 < 360:
+            limit = 200 if images else 360  # an app's user is waiting; a deck needs more pages
+            while queue and n - first < max_pages and time.time() - t0 < limit:
                 queue.sort(key=lambda q: q[2])
                 url, label, _ = queue.pop(0)
                 key = norm(url)
@@ -228,13 +320,21 @@ def main():
                     page.wait_for_timeout(800)
                     if norm(page.url) != key:  # redirected to a page already read
                         if norm(page.url) in done:
+                            read.add(key)
                             continue
                         done.add(norm(page.url))
                     title = (page.title() or label or url).strip()[:80]
+                    found = page.evaluate(PICS_JS, IMAGES_PER_PAGE) if images else []
                     text = page.evaluate(TEXT_JS)[:TEXT_LIMIT]
-                    if len(text.strip()) < 40:
+                    if len(text) < 600 and BLOCKED.search(title + text):
+                        raise RuntimeError("blocked page")
+                    if len(re.sub(r"\[\[p2a-pic-\d+\]\]", "", text).strip()) < 40 and not found:
                         continue
                     n += 1
+                    read.add(key)
+                    kept = save_pictures(ctx, page, found, out, n, IMAGES_ALL - pictures, seen, t0 + limit) if found else {}
+                    pictures += len(kept)
+                    text = mark_pictures(text, kept)
                     with open(f"{out}/pages/{n:02d}.md", "w", encoding="utf-8") as f:
                         f.write(f"# {title}\n\n来源：{page.url}\n\n{text}\n")
                     height = page.evaluate("document.body.scrollHeight")
@@ -252,7 +352,10 @@ def main():
                         page.screenshot(path=f"{out}/{name}")
                         shots.append(name)
                     lines.append(f"## {n:02d}. {title}\n\n- 地址：{page.url}\n- 文字：`pages/{n:02d}.md`（{len(text)} 字）\n- 截图（{W}x{H}，从页面顶部往下）：" +
-                                 "、".join(f"`{s}`" for s in shots) + "\n")
+                                 "、".join(f"`{s}`" for s in shots) + "\n" +
+                                 (f"- 正文图片原图 {len(kept)} 张：" + "、".join(f"`{x}`" for x in kept.values()) + "\n" if kept else ""))
+                    if urlparse(page.url).hostname in ARTICLE_HOSTS:
+                        continue
                     # Same-site pages from this one's menus, the useful ones first.
                     # Menu links in their order first; product pages up, logs / videos / downloads down.
                     for i, a in enumerate(page.evaluate(LINKS_JS)):
@@ -266,13 +369,23 @@ def main():
                         pri = (0 if a["nav"] else 10) + i / 1000 - (5 if GOOD.search(both) else 0) + (30 if LOW.search(both) else 0)
                         queue.append((h, a["text"], pri))
                 except Exception as e:
-                    print(f"web-capture: {url} failed: {e}", file=sys.stderr)
+                    # No address here: this log is public.
+                    print(f"web-capture: a page failed ({type(e).__name__})", file=sys.stderr)
+                    if key in asked and key not in again and key not in read:  # the user's own address: once more
+                        again.add(key)
+                        done.discard(key)
+                        queue.append((url, label, 0))
             browser.close()
+            failed += [u for k, u in asked.items() if k not in read]
     if n == 0:
         lines.append("（一个网页也没有打开：地址打不开、需要登录，或者不是公开地址。按用户写的内容来做，并在完成总结里说明。）\n")
+    elif failed:
+        lines.append("## 没有读到的网址\n\n" + "\n".join(f"- {u}" for u in failed) + "\n")
+    with open(f"{out}/result.json", "w", encoding="utf-8") as f:
+        json.dump({"asked": len(starts) + sum(u not in starts for u in failed), "read": n, "failed": failed, "images": pictures}, f, ensure_ascii=False)
     with open(f"{out}/index.md", "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
-    print(f"web-capture: {n} pages/files into {out}")
+    print(f"web-capture: {n} pages/files, {pictures} pictures, {len(failed)} addresses not read")
     return 0
 
 
