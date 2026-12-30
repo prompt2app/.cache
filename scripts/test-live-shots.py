@@ -60,6 +60,19 @@ class T(unittest.TestCase):
         s.look_art()
         self.assertEqual(len(self.sent), 2)  # nothing new: nothing sent
 
+    def test_stand_in(self):
+        r = self.w.resolve()
+        put(r / "src/game/play.ts", "")
+        msg = '\x1b[31mCould not resolve "../utils/quiz" from "src/game/play.ts"\x1b[39m'
+        self.assertTrue(L.stand_in(r, msg))
+        self.assertIn("export default no", (r / "src/utils/quiz.ts").read_text())
+        self.assertFalse(L.stand_in(r, msg))  # there now: no endless loop
+        self.assertTrue(L.stand_in(r, 'src/game/play.ts (1:9): "ask" is not exported by "src/utils/quiz.ts", imported by "src/game/play.ts".'))
+        self.assertIn("export { no as ask }", (r / "src/utils/quiz.ts").read_text())
+        for no in ('Could not load ./a.css?vue&type=style (imported by src/game/play.ts): ENOENT', 'Could not resolve "three" from "src/game/play.ts"',
+                   'Could not resolve "../../../../x" from "src/game/play.ts"', "Unexpected token"):
+            self.assertFalse(L.stand_in(r, no), no)
+
     def test_no_keys(self):
         os.environ["CALLBACK_SECRET"] = "k"
         L.BOX.mkdir(parents=True, exist_ok=True)

@@ -30,7 +30,7 @@ rf = importlib.import_module("review-fix")
 is_website = importlib.import_module("is-website").is_website
 
 BOX = rf.TEMP / "live-shots"
-FIRST, AFTER_GOOD, AFTER_BAD, MOST = 100, 150, 60, 14  # seconds before / between tries; tries
+FIRST, AFTER_GOOD, AFTER_BAD, MOST_GOOD, MOST = 60, 120, 20, 12, 50  # seconds before / between tries; tries (one that does not build ends in 2 s)
 CODE = {".vue", ".ts", ".tsx", ".js", ".jsx", ".html", ".css", ".scss", ".json"}
 PICTURE = {".png", ".jpg", ".jpeg", ".webp"}
 MAX_ART, MAX_BYTES = 12, 500_000
@@ -71,6 +71,66 @@ def small(im, side):
     return b""
 
 
+# In the copy only: what the AI already uses but has not written yet does nothing, so the rest can be seen. A missing style
+# is not made up (the page would look broken).
+MISSING = (re.compile(r"""Could not resolve ["']([^"']+)["'] from ["']([^"']+)["']"""),
+           re.compile(r"""Could not load (\S+?) \(imported by ([^)]+)\)"""),
+           re.compile(r"""failed to resolve import ["']([^"']+)["'] from ["']([^"']+)["']""", re.I))
+NOT_EXPORTED = re.compile(r"""["']([\w$]+)["'] is not exported by ["']([^"']+)["']""")
+NOTHING = "new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : k === Symbol.iterator ? [][Symbol.iterator] : typeof k === 'symbol' || k.startsWith('__v') || k === 'then' ? undefined : k === 'length' ? 0 : no), apply: () => no, construct: () => ({}) })"
+
+
+def stand_in(root, out):
+    """Reads the build's message `out` and puts an empty stand-in where a file or an export is missing: True when it did."""
+    root = Path(root).resolve()
+    out = re.sub(r"\x1b\[[0-9;]*m", "", out)
+
+    def inside(p):
+        return p if p.resolve().is_relative_to(root) and "node_modules" not in p.parts else None
+    m = NOT_EXPORTED.search(out)
+    if m:
+        p = inside(root / m.group(2).split("?")[0])
+        if not p or p.suffix not in (".ts", ".js", ".mjs") or not p.is_file():
+            return False
+        text = p.read_text(encoding="utf-8")
+        head = "" if "const no: any = " in text else f"\nconst no: any = {NOTHING}\n"
+        if p.suffix != ".ts":
+            head = head.replace("no: any", "no")
+        p.write_text(text + head + f"\nexport {{ no as {m.group(1)} }}\n", encoding="utf-8")
+        return True
+    for rx in MISSING:
+        m = rx.search(out)
+        if not m:
+            continue
+        name, by = m.group(1).split("?")[0], root / m.group(2).split("?")[0]
+        if name.startswith("@/"):
+            p = root / "src" / name[2:]
+        elif name.startswith("."):
+            p = by.parent / name
+        elif name.startswith(str(root)):
+            p = Path(name)
+        else:
+            return False  # a package
+        if p.suffix in (".css", ".scss", ".less", ".json") or not inside(p):
+            return False
+        if p.suffix not in (".ts", ".js", ".mjs", ".vue", ".png", ".jpg", ".jpeg", ".webp", ".svg"):
+            p = p.with_name(p.name + ".ts")
+        if p.exists():
+            return False
+        p.parent.mkdir(parents=True, exist_ok=True)
+        if p.suffix == ".vue":
+            p.write_text("<template><div></div></template>\n")
+        elif p.suffix == ".svg":
+            p.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>')
+        elif p.suffix in PICTURE:
+            from PIL import Image
+            Image.new("RGB", (2, 2), "#dfe3ea").save(p)
+        else:
+            p.write_text("const no%s = %s\nexport default no\n" % (": any" if p.suffix == ".ts" else "", NOTHING))
+        return True
+    return False
+
+
 def plain(im):
     """One flat colour, or nearly: nothing to see yet."""
     from PIL import ImageStat
@@ -90,7 +150,8 @@ class Shots:
         self.secret = os.environ.get("CALLBACK_SECRET", "")
         self.known = set(hashes(self.work, CODE | PICTURE).values()) | set(hashes(HERE.parent / "templates", CODE | PICTURE).values())
         self.art, self.next_art = {}, 1  # sha -> number
-        self.tried, self.when, self.tries, self.n = None, time.time() + FIRST, 0, 0
+        self.tried, self.when, self.tries, self.good, self.n = None, time.time() + FIRST, 0, 0, 0
+        self.why = ""  # why the last try showed nothing; for the log, never what the build said
         self.deps = None
 
     def over(self):
@@ -190,9 +251,22 @@ class Shots:
             cmd = ["pnpm", "install", "--no-frozen-lockfile", "--prefer-offline"] if front == "root" else ["npm", "install", "--no-audit", "--no-fund", "--prefer-offline"]
             if front == "root":
                 self.run(["node", HERE / "fix-lockfile.mjs", app], 30, app)
-            if self.run(cmd, 300, app) is not True:
+            if self.run(cmd, 300, app) is not True and (front == "root" or self.run([*cmd, "--legacy-peer-deps"], 300, app) is not True):
+                self.why = "packages did not install"
                 return None
             self.deps = deps
+        for _ in range(12):
+            (BOX / "build.log").unlink(missing_ok=True)
+            site = self.bundle(front, app)
+            if site or self.over():
+                return site
+            if not stand_in(app, (BOX / "build.log").read_text(encoding="utf-8", errors="replace")[-20_000:]):
+                break
+            self.stood += 1
+        self.why = f"does not build ({self.stood} stand-ins)"
+        return None
+
+    def bundle(self, front, app):
         site = BOX / "site"
         shutil.rmtree(site, ignore_errors=True)
         if front == "root":
@@ -208,7 +282,9 @@ class Shots:
         """One try: True when new pictures went to the page."""
         from PIL import Image
         front = rf.front_end(self.work)
+        self.stood = 0
         if self.sync() is not True:
+            self.why = "not copied"
             return False
         site = self.build(front)
         if not site or self.over():
@@ -231,6 +307,7 @@ class Shots:
                     good.append(im.copy())
         good = good[:4]
         if not good or self.over():
+            self.why = f"built, blank or with an error ({self.stood} stand-ins)"
             return False
         images = []
         for im in good:
@@ -240,12 +317,13 @@ class Shots:
                 images.append({"n": f"s{self.n}", "d": base64.b64encode(data).decode()})
         self.post({"images": images})
         self.post({"live": {"shots": [{"n": int(i["n"][1:]), "tall": tall} for i in images]}})
-        print(f"live shots: {len(images)} screens", flush=True)
+        self.good += 1
+        print(f"live shots: {len(images)} screens (try {self.tries}, {self.stood} stand-ins)", flush=True)
         return True
 
     def tick(self):
         self.look_art()
-        if time.time() < self.when or self.tries >= MOST:
+        if time.time() < self.when or self.tries >= MOST or self.good >= MOST_GOOD:
             return
         tools = rf.load(rf.S / "tools.json")
         if not (tools or {}).get("ok"):
@@ -259,7 +337,7 @@ class Shots:
             ok = self.shoot()
         finally:
             if not ok and not self.over():
-                print(f"live shots: try {self.tries}: nothing to show yet", flush=True)
+                print(f"live shots: try {self.tries}: nothing to show yet: {self.why}", flush=True)
             self.when = time.time() + (AFTER_GOOD if ok else AFTER_BAD)
 
 
