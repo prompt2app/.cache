@@ -43,6 +43,7 @@
 #             FACTORY_ENGINE and FACTORY model vars decide which one a job gets.
 # Variables:  CLAUDE_MODEL (optional default override)
 #             DISABLE_REVIEW_FIX=1 turns the check before delivery off (here and its reuse in screenshots.yml)
+#             DISABLE_LIVE_SHOTS=1 turns the pictures of a new app that is still being written off (scripts/live-shots.py)
 name: build-app
 run-name: "app ${{ inputs.job_id }}${{ inputs.mode == 'rebuild' && ' rebuild' || '' }}"
 
@@ -368,6 +369,7 @@ jobs:
           PLATFORMS: ${{ inputs.platforms }}
           CLONE: ${{ steps.prep.outputs.clone }}
           SUPPLEMENT_INJECT: ${{ vars.SUPPLEMENT_INJECT || '1' }}
+          LIVE_SHOTS: ${{ vars.DISABLE_LIVE_SHOTS != '1' && env.REVIEW_FIX == '1' && '1' || '' }}
         run: |
           # Empty secrets must be unset, not exported as "": the CLI would use them as-is.
           # No scripts/ai-env.sh here: scripts/claude-run.sh points each attempt at its own model's service.
@@ -419,6 +421,11 @@ jobs:
           python3 ../scripts/activity.py watch ../agent.raw.log ../agent.stop "$PWD" & watcher=$!
           ai_rc=0
           cp uniapp/src/pages.json "$RUNNER_TEMP/pages.before" 2>/dev/null || true
+          # Real pictures of the app as it is so far, for the 需求文档 on its page (scripts/live-shots.py).
+          shots=""
+          if [ "$MODE" = "" ] && [ "$CLONE" != "true" ] && [ "$LIVE_SHOTS" = 1 ]; then
+            python3 ../scripts/live-shots.py watch "$PWD" ../agent.stop & shots=$!
+          fi
           # A new app: what the user adds on the page while the AI writes goes straight to it (scripts/live-input.py).
           # Off: repository variable SUPPLEMENT_INJECT=0.
           live=0; if [ "$MODE" = "" ]; then live=1; fi
@@ -444,6 +451,7 @@ jobs:
             done
           fi
           touch ../agent.stop; wait "$watcher" || true
+          if [ -n "$shots" ]; then wait "$shots" || true; fi
           if [ "$ai_rc" = 78 ]; then exit 78; fi
           if [ "$ai_rc" != 0 ]; then echo "::warning::claude exited with an error; verification decides the outcome"; fi
           # The agent log is not printed or attached (2026-12-06): this repository is public and the log holds
