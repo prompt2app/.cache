@@ -7,7 +7,7 @@
 # Env:    REQUEST_B64   the change request, base64 of UTF-8 text
 #         VERSION       the new version (e.g. 1.2.0)
 #         PLATFORMS     comma list of target platforms
-#         JOB_ID, IMAGE_COUNT, CALLBACK_URL, CALLBACK_SECRET   for scripts/fetch-images.sh
+#         JOB_ID, IMAGE_COUNT, CALLBACK_URL, CALLBACK_SECRET   for scripts/fetch-images.sh, fetch-requirements.sh
 #
 # Used by scripts/session.py (dev session). build-app.yml keeps its own inline copy of the same logic.
 set -euo pipefail
@@ -72,6 +72,8 @@ PYX
     for f in "$work"/requirements/*; do printf -- '- requirements/%s\n' "$(basename "$f")"; done
   } >> "$work/REQUEST.md"
 fi
+# 需求文档: what the app must be, from all earlier requests (no-op without one). After the uploads: it is no upload.
+"$here/fetch-requirements.sh" "$work"
 if ls "$work"/ref-* >/dev/null 2>&1; then
   {
     printf '\n\nReference images (private visual references, open each with the Read tool; see CLAUDE.md):\n'

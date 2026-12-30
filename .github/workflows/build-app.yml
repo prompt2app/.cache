@@ -221,6 +221,8 @@ jobs:
               for f in work/requirements/*; do printf -- '- requirements/%s\n' "$(basename "$f")"; done
             } >> work/REQUEST.md
           fi
+          # 需求文档: what the app must be, from all earlier requests (no-op without one). After the uploads: it is no upload.
+          if [ "$MODE" = "revise" ]; then scripts/fetch-requirements.sh work; fi
           if ls work/ref-* >/dev/null 2>&1; then
             {
               printf '\n\nReference images (private visual references, open each with the Read tool; see CLAUDE.md):\n'

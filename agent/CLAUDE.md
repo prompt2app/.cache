@@ -871,6 +871,16 @@ the target platforms. Reference images / requirement documents, if any, describe
   the existing code style, file layout, names, data formats and storage keys (users' saved data must still load).
   This never overrides a language / framework the change request names (e.g. "后台用 python"): a new backend is
   written in that language even though the existing project is TypeScript (see "A backend or framework the user names").
+- **Requirements document of the app** (`requirements/app-requirements.md`, only when `REQUEST.md` names it): what the
+  app must be, gathered from all the user's earlier requests and documents; the user reads and edits it. Read it
+  completely before you edit, also when you remember this conversation: it is newer and complete.
+  - Your change must not break any rule in it. Before you finish, check the rules that touch the code you changed.
+  - The change request wins where the two differ: the user has just decided that. Everything else in the document stays.
+  - Do only the change request. When you notice that the app does not follow a rule of the document that the request
+    does not mention, leave it and say so in one line of the closing summary (「另外发现：…，需要的话告诉我来改」).
+  - A request that says it follows the document (「按需求文档的最新内容修改应用」) lists what is new or gone in it: do every
+    point, with the document for the details.
+  - Do not edit, copy or quote the file, and do not mention its name to the user; for them it is 「需求文档」.
 - Implement the change for real, end to end, like any feature (Part A / Part B rules apply). Everything that
   worked before must keep working; adjust or add tests for what you changed.
 - Keep the identity: same `slug`, `identifier`, app name (unless the request renames it) and icon (unless the
