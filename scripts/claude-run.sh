@@ -11,6 +11,7 @@
 # step's environment keeps the raw secrets; Claude Code only ever sees the ones of its model).
 # The Worker is told each failure ({"ai_error": ...}, it skips that service for a while) and the model that worked
 # when it is not the first one ({"ai_model": ...}, it bills that model).
+# LIVE_INPUT=1 (a new app): through scripts/live-input.py, which hands the AI what the user adds while it works.
 set -u
 log="$1"; append="$2"; shift 2
 args=("$@")
@@ -18,6 +19,12 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 state="${RUNNER_TEMP:-/tmp}/ai-model"
 failed="${RUNNER_TEMP:-/tmp}/ai-failed"
 touch "$failed"
+
+claude=(claude)
+if [ "${LIVE_INPUT:-}" = 1 ]; then
+  if python3 "$here/live-input.py" check; then claude=(python3 "$here/live-input.py" "$(cd "$(dirname "$log")" && pwd)/$(basename "$log")")
+  else echo "::warning::the AI cannot take additions while it works"; fi
+fi
 
 first="$(cat "$state" 2>/dev/null || true)"; first="${first:-${CLAUDE_MODEL:-}}"
 models=("$first")
@@ -67,7 +74,7 @@ ${run[$((i + 1))]}"); i=$((i + 1)); continue; fi
   fi
   # ai-env.sh may rename the model for the request (gemini-4-neon -> -high / -xhigh); $m stays the job's name.
   ( export CLAUDE_MODEL="$m"; source "$here/ai-env.sh"; [ -n "$m" ] && model_args[1]="$CLAUDE_MODEL"
-    exec claude "${run[@]}" "${model_args[@]}" ) >> "$log" 2>&1
+    exec "${claude[@]}" "${run[@]}" "${model_args[@]}" ) >> "$log" 2>&1
   rc=$?
   err="$(python3 "$here/ai_error.py" "$log" "$start" 2>/dev/null || true)"
   if [ -z "$err" ]; then

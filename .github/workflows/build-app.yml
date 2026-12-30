@@ -367,6 +367,7 @@ jobs:
           MODE: ${{ inputs.mode }}
           PLATFORMS: ${{ inputs.platforms }}
           CLONE: ${{ steps.prep.outputs.clone }}
+          SUPPLEMENT_INJECT: ${{ vars.SUPPLEMENT_INJECT || '1' }}
         run: |
           # Empty secrets must be unset, not exported as "": the CLI would use them as-is.
           # No scripts/ai-env.sh here: scripts/claude-run.sh points each attempt at its own model's service.
@@ -418,7 +419,10 @@ jobs:
           python3 ../scripts/activity.py watch ../agent.raw.log ../agent.stop "$PWD" & watcher=$!
           ai_rc=0
           cp uniapp/src/pages.json "$RUNNER_TEMP/pages.before" 2>/dev/null || true
-          ../scripts/claude-run.sh ../agent.raw.log 0 -p "$task" "${continue_args[@]}" \
+          # A new app: what the user adds on the page while the AI writes goes straight to it (scripts/live-input.py).
+          # Off: repository variable SUPPLEMENT_INJECT=0.
+          live=0; if [ "$MODE" = "" ]; then live=1; fi
+          LIVE_INPUT=$live ../scripts/claude-run.sh ../agent.raw.log 0 -p "$task" "${continue_args[@]}" \
             --dangerously-skip-permissions --max-turns "$max_turns" \
             --output-format stream-json --verbose || ai_rc=$?
           # A website: the AI looks at pictures of its own pages and fixes them (scripts/site-look.sh), twice at most. A
