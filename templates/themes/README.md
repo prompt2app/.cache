@@ -42,6 +42,21 @@
 
 `app-bright`、`app-liquid`、`app-soft`、`app-paper`、`app-clay`、`app-holo`、`app-ios`、`app-material` 自带深色版本，跟随系统深浅色（`prefers-color-scheme`）。
 
+### 电脑软件（`desktop.css`）
+
+只出 Windows / Mac 的软件，没指定主题时用它：像系统自带的软件，左侧导航、紧凑控件、分组设置，深浅色跟随系统。示例
+`demo/desktop.html`（`?os=mac` / `?os=win` 看两个系统，`?p=list` 看列表页）。把文件复制成 `src/theme.css`，
+`<body class="d-root">`，`main.ts` 最前面写 `document.documentElement.dataset.os = navigator.userAgent.includes("Mac") ? "mac" : "win"`。
+
+- 布局：`d-win`（一屏的小工具加 `no-side`）> `d-side`（`d-app`、`d-nav.on` > `d-ic.c1..c6` + 文字 + `em` 数量、`d-side-h`、`d-side-foot`）+
+  `d-main` > `d-bar`（`h1`、`.sub`、`d-sp` 撑开、按钮）+ `d-body` / `d-split`（左列表右详情）+ `d-status`
+- 设置：`d-group` > `h2`（可放 `d-ic`）+ `d-card` > `d-row` > `label` 或 `.lb` + `.ct`（控件、`.hint` 说明）；`d-card lines` 行间有分隔线
+- 控件：`d-btn` `.primary` `.danger` `.icon`，`d-input` `d-search` `d-select`，`d-seg` > `button.on`，`d-switch` / `d-check`（真 `checkbox`），
+  `d-key`（快捷键，没设加 `.none`），`d-kbd`，`d-prog` > `i`
+- 列表：`d-table`（`.num` 右对齐，选中行 `tr.on`）、`d-item`（两行的列表项）、`d-tag.ok/.warn/.err`、`d-empty`
+- 浮层：`d-menu`（右键菜单）、`<dialog class="d-dialog">` > `h3` `p` `.act`、`d-toast`；要让用户能选中的正文加 `d-text`
+- 换主色只改 `--accent` 和 `--accent-text`（深色、Windows 各有一份）；图标用 `icons.js`
+
 ## 怎么引入
 
 - **Tauri 项目（桌面、安卓）**：把 `<主题>.css` 复制成 `src/theme.css`，在 `main.ts` 里最先 `import "./theme.css"`，

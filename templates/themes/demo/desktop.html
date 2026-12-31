@@ -1,0 +1,38 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>电脑软件示例</title><link rel="stylesheet" href="../desktop.css"><script src="../icons.js"></script></head>
+<body class="d-root">
+<!-- 真实项目里在 main.ts 最前面按系统设 data-os；这里可以用 ?os=win 看 Windows 的样子，?p=list 看列表页 -->
+<script>var q=new URLSearchParams(location.search);document.documentElement.dataset.os=q.get("os")||(/Mac/.test(navigator.userAgent)?"mac":"win");var MAC=document.documentElement.dataset.os==="mac";</script>
+<div class="d-win">
+  <nav class="d-side">
+    <div class="d-app"><span class="d-ic c1" style="width:28px;height:28px;border-radius:7px;font-size:17px" data-i="record"></span><div>录屏助手<small>1.0.0</small></div></div>
+    <button class="d-nav" data-p="set"><span class="d-ic c1" data-i="record"></span><span>录屏</span></button>
+    <button class="d-nav" data-p="set2"><span class="d-ic c2" data-i="mic"></span><span>录音</span></button>
+    <button class="d-nav" data-p="list"><span class="d-ic c4" data-i="folder"></span><span>录制记录</span><em>12</em></button>
+    <div class="d-side-foot"><button class="d-nav"><span class="d-ic c6" data-i="settings"></span><span>设置</span></button></div>
+  </nav>
+  <main class="d-main" id="set">
+    <header class="d-bar"><h1>录屏</h1><span class="d-sp"></span><button class="d-btn">选择范围</button><button class="d-btn primary">开始录制 <span class="k"></span></button></header>
+    <div class="d-body">
+      <section class="d-group"><h2><span class="d-ic c5" data-i="keyboard"></span>快捷键</h2><div class="d-card">
+        <div class="d-row"><span class="lb">开始 / 停止</span><div class="ct"><span class="d-key" data-k="⌥W|Alt+W"></span><button class="d-btn icon" data-i="close" title="清除"></button></div></div>
+        <div class="d-row"><span class="lb">暂停 / 继续</span><div class="ct"><span class="d-key" data-k="⌥P|Alt+P"></span><button class="d-btn icon" data-i="close" title="清除"></button></div></div>
+        <div class="d-row"><span class="lb">标注</span><div class="ct"><span class="d-key none">未设置</span></div></div></div></section>
+      <section class="d-group"><h2><span class="d-ic c4" data-i="folder"></span>保存</h2><div class="d-card">
+        <div class="d-row"><label for="a">保存位置</label><div class="ct"><select id="a" class="d-select"><option>影片 / 录屏助手</option><option>桌面</option><option>其他位置…</option></select><button class="d-btn icon" data-i="folder" title="打开文件夹"></button></div></div>
+        <div class="d-row"><span class="lb">画质</span><div class="ct"><span class="d-seg"><button>标准</button><button class="on">高清</button><button>原画</button></span><span class="hint">1 分钟约 18 MB</span></div></div>
+        <div class="d-row"><label for="b">录制时勿扰</label><div class="ct"><input id="b" type="checkbox" class="d-switch" checked><span class="hint">通知不会录进画面</span></div></div></div></section>
+    </div>
+  </main>
+  <main class="d-main" id="list" hidden>
+    <header class="d-bar"><h1>录制记录</h1><span class="sub">12 个，共 1.4 GB</span><span class="d-sp"></span><input class="d-input d-search" placeholder="搜索"><button class="d-btn icon" data-i="trash" title="删除"></button><button class="d-btn icon" data-i="share" title="分享"></button></header>
+    <div style="flex:1;overflow:auto"><table class="d-table"><thead><tr><th>名称</th><th>类型</th><th class="num">时长</th><th class="num">大小</th><th>录制时间</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <footer class="d-status"><span>已选 1 个</span><span>可用空间 218 GB</span></footer>
+  </main>
+</div>
+<script>
+document.querySelectorAll("[data-i]").forEach(function(e){e.innerHTML=tIcon(e.dataset.i)});
+document.querySelectorAll("[data-k]").forEach(function(e){e.textContent=e.dataset.k.split("|")[MAC?0:1]});
+document.getElementById("tb").innerHTML=["产品演示","周会录屏","新功能讲解","安装教程","客户培训","访谈录音","接口调试","版本回放"].map(function(n,i){return '<tr class="'+(i===1?"on":"")+'"><td>'+n+"</td><td>"+(i===5?"录音":"录屏")+'</td><td class="num">0'+(i+2)+":"+(13+i*5)+'</td><td class="num">'+(38+i*21)+" MB</td><td>12月"+(30-i)+"日 1"+(i%8)+":20</td></tr>"}).join("");
+function go(p){["set","list"].forEach(function(x){document.getElementById(x).hidden=x!==(p==="list"?"list":"set")});document.querySelectorAll("[data-p]").forEach(function(b){b.classList.toggle("on",b.dataset.p===p)})}
+document.querySelectorAll("[data-p]").forEach(function(b){b.onclick=function(){go(b.dataset.p)}});go(q.get("p")||"set");
+</script></body></html>

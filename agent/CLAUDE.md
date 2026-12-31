@@ -213,7 +213,7 @@ together; build yours the same way.
   `biz-aurora`; hotels, property, clubs, jewelry, travel → `biz-frost`; monitoring, IT operations, IoT, security, wall
   displays → `biz-dark`; nothing fits → `biz-classic`. Three names exist in both groups: 液态玻璃 / Liquid Glass, 柔和立体 / Soft clay and 极光 / Aurora are
   `biz-glass`, `biz-clay`, `biz-aurora` in a business system and `app-liquid`, `app-clay`, `app-aurora` in an app.
-  Any other app takes the `app-*` kit of its use: tools, productivity, notes, records, bookkeeping, daily life →
+  Software for the computer only takes `desktop.css` (next point). Any other app takes the `app-*` kit of its use: tools, productivity, notes, records, bookkeeping, daily life →
   `app-liquid`; health, meditation, sleep, habits, mother and baby → `app-soft`; reading, diary, journals, poetry,
   receipts, older users → `app-paper`; children, learning, playful or colorful brands → `app-bright`; pets, food, baking,
   family, reward check-ins → `app-clay`; AI assistants, music, social, creative tools, night use → `app-aurora`; beauty,
@@ -221,6 +221,22 @@ together; build yours the same way.
   luxury, premium services → `app-premium`; nothing fits → `app-liquid`. `app-ios` and `app-material` only when the
   request names them. Write the choice in one line in
   `README.md` ("界面主题：…").
+- **Computer software (Windows / Mac only, no phone platform) looks like software that came with the computer, not like a
+  phone app in a window.** Without a `界面主题：` line, a look asked for in words or reference images, it takes
+  `../templates/themes/desktop.css` (kit README, 「电脑软件」; pages like `demo/desktop.html`) instead of an `app-*` kit:
+  - A side list on the left (one item per area of the app, 设置 at its foot), a 48 px bar with the page's title and its
+    actions, the content under it. The first screen is the thing people open the app for (the recorder, the list, the
+    editor), never a menu of big cards and `>` rows that only lead to other pages, and no bottom tab bar, no giant title,
+    no hero card. A small utility with one screen: `d-win no-side`.
+  - Controls are 28 px high (32 on Windows), text 13–14 px. Settings are `d-group` + `d-row`: label on one side, the
+    control beside it, saved at once. Lists are `d-table` or `d-item`: click selects, double click opens, right click has a
+    `d-menu`, Delete / arrow keys / ⌘F or Ctrl+F work.
+  - Set `document.documentElement.dataset.os` to `mac` or `win` first thing in `main.ts`; shortcuts read ⌘⌥⇧ on a Mac,
+    Ctrl+Alt+Shift on Windows. Light and dark follow the system. The window starts at about 920×600 with
+    `minWidth` 640, keeps the system's own title bar, and works at every size in between.
+  - The icon in the Mac menu bar / Windows tray is **not** the app icon: `../templates/TAURI-PLUGINS.md`, "Tray icon".
+  - A program that also has a phone version keeps its `app-*` kit, and on wide windows still follows the points above on
+    controls, lists, menus and keys. When the request names a theme, that theme wins.
 - **Where it applies.** Every screen of a Tauri app (desktop and Android: the kit turns the bottom tab bar
   into a side rail on wide windows), every uni-app page (use the `.uni.css` file), and the uni-app front end
   (or online demo) of a business system. A JeecgBoot system keeps JeecgBoot's own Ant Design Vue look, and its

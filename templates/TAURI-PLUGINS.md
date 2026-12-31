@@ -129,6 +129,30 @@ user's source needs them too. Screen recording and accessibility have no declara
 Settings, so say that in the app with a button to `x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture`
 (`?Privacy_Accessibility`). When access is refused, show a message and that button, never an empty recording.
 
+### Tray icon (Mac menu bar, Windows notification area)
+
+The app icon there is wrong: a colored square among the Mac's black-and-white glyphs. Draw a glyph of its own:
+
+- **Mac**: `icons/tray-mac.png`, 44×44, black on transparent (the shape is in the alpha channel), one simple line or solid
+  glyph about 32 px high with nothing behind it, set with `icon_templated`: the system colors it for a light or dark bar.
+  A state (recording…) is another glyph (`set_icon_templated(Some(icon))`) or `set_title(Some("00:12"))`, not a red
+  square. (`icon_as_template` / `set_icon_as_template` are deprecated since 2.13 and fail clippy.)
+- **Windows**: `icons/tray-win.png`, 32×32, the app's main color, a glyph that reads at 16 px and on light and dark taskbars.
+- Feature `tray-icon` of `tauri` (and `image-png`). Left click shows / hides the window on Windows and opens the menu on a Mac.
+
+```rust
+#[cfg(target_os = "macos")]
+let icon = tauri::include_image!("icons/tray-mac.png");
+#[cfg(not(target_os = "macos"))]
+let icon = tauri::include_image!("icons/tray-win.png");
+tauri::tray::TrayIconBuilder::with_id("main")
+    .icon_templated(icon) // a plain icon on Windows
+    .tooltip("App name")
+    .menu(&menu)
+    .show_menu_on_left_click(cfg!(target_os = "macos"))
+    .build(app)?;
+```
+
 ### Recording the microphone (compiled: cpal 0.18.2, hound 3.5.1, clippy clean on macOS)
 
 `cd src-tauri && cargo add cpal hound`; in `run()`: `.manage(recorder::Recorder::default())` and
