@@ -34,6 +34,8 @@ ICON = 1024
 LEGACY = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
 # Android adaptive icon foreground sizes (108 dp at mdpi .. xxxhdpi).
 FOREGROUND = {"mdpi": 108, "hdpi": 162, "xhdpi": 216, "xxhdpi": 324, "xxxhdpi": 432}
+# The launcher icon as plain PNGs, for app code that draws it (use_plain_icon_in_code).
+PLAIN, PLAIN_ROUND = "p2a_ic_launcher_plain", "p2a_ic_launcher_plain_round"
 ANDROID_SKIP_DIRS = {"build", ".gradle", ".cxx", "node_modules", "target", ".git"}
 
 
@@ -215,6 +217,45 @@ def replace_resource_icon(res_dir, res_type, res_name, icon, is_round=False):
         )
 
 
+def use_plain_icon_in_code(module_dir, refs, res_dir, icon):
+    """Points Kotlin / Java code that shows the launcher icon itself at a plain PNG copy of it.
+
+    The launcher icon becomes an adaptive icon (XML) here. Compose painterResource() and BitmapFactory cannot read
+    one: the build passes, and the app crashes the moment that screen opens (2026-12-31: an app whose first screen
+    showed its icon did not start any more after its icon was changed). refs: [(res_type, res_name, is_round)].
+    Returns the changed files."""
+    changed, used = [], set()
+    src = os.path.join(module_dir, "src")
+    for dirpath, dirs, files in os.walk(src):
+        dirs[:] = sorted(d for d in dirs if d not in ANDROID_SKIP_DIRS)
+        for f in sorted(files):
+            if not f.endswith((".kt", ".java")):
+                continue
+            path = os.path.join(dirpath, f)
+            with open(path, encoding="utf-8", errors="surrogateescape", newline="") as fh:
+                text = fh.read()
+            new = text
+            for res_type, res_name, is_round in refs:
+                plain = PLAIN_ROUND if is_round else PLAIN
+                # R.mipmap.ic_launcher, also com.example.R.mipmap.ic_launcher; not android.R and not ic_launcher_round.
+                new, n = re.subn(rf"(?<![\w])(?<!android\.)R\.{res_type}\.{res_name}(?!\w)", f"R.mipmap.{plain}", new)
+                if n:
+                    used.add(is_round)
+            if new != text:
+                with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="") as fh:
+                    fh.write(new)
+                changed.append(os.path.relpath(path, module_dir).replace(os.sep, "/"))
+    # Copies an earlier 打包设置 made are refreshed too: the code already points at them.
+    for is_round, name in ((False, PLAIN), (True, PLAIN_ROUND)):
+        if is_round in used or has_resource(res_dir, "mipmap", name):
+            for density, size in LEGACY.items():
+                d = os.path.join(res_dir, f"mipmap-{density}")
+                os.makedirs(d, exist_ok=True)
+                img = circle_icon(icon, size) if is_round else icon.resize((size, size), Image.LANCZOS)
+                img.save(os.path.join(d, f"{name}.png"), optimize=True)
+    return changed
+
+
 def apply_icon_native_android(root, picture):
     manifest = find_native_android_manifest(root)
     if not manifest:
@@ -246,6 +287,11 @@ def apply_icon_native_android(root, picture):
     replace_resource_icon(res_dir, icon_ref[0], icon_ref[1], icon, is_round=False)
     if round_ref and round_ref != icon_ref:
         replace_resource_icon(res_dir, round_ref[0], round_ref[1], icon, is_round=True)
+    refs = [(*icon_ref, False)] + ([(*round_ref, True)] if round_ref and round_ref != icon_ref else [])
+    module_dir = os.path.dirname(os.path.dirname(os.path.dirname(manifest)))
+    changed = use_plain_icon_in_code(module_dir, refs, res_dir, icon)
+    if changed:
+        print(f"icon: the app's own screens show a plain PNG of the new icon ({', '.join(changed)})")
 
     rel_res = os.path.relpath(res_dir, root).replace(os.sep, "/")
     print(
