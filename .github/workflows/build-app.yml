@@ -254,7 +254,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev \
-            libssl-dev libayatana-appindicator3-dev librsvg2-dev python3-pil
+            libssl-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev python3-pil
 
       # A JeecgBoot system: the official source next to the project for the AI to copy from (agent/skills/jeecgboot)
       # and for the JeecgBoot gate; Maven's cache for that gate.
@@ -2487,6 +2487,7 @@ jobs:
           node ../scripts/fix-lockfile.mjs
           pnpm install --no-frozen-lockfile 2>&1 | tee ../pack.log
           source ../scripts/desktop-release.sh
+          python3 -I ../scripts/mac-perms.py . 2>&1 | tee -a ../pack.log || echo '::warning::mac-perms failed, packing without added permissions'
           pnpm tauri build --target universal-apple-darwin 2>&1 | tee -a ../pack.log
       - name: Collect installers
         if: steps.kind.outputs.native != 'true'

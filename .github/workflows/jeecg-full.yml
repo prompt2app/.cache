@@ -59,7 +59,7 @@ jobs:
           cd "$RUNNER_TEMP/out"
           slug=$(python3 -c 'import json;print(json.load(open("meta.json"))["slug"])')
           ver=$(python3 -c 'import json;print(json.load(open("meta.json"))["version"] or "1.0.0")')
-          short_slug=$(python3 -c 'import sys; s=sys.argv[1][:16].rstrip("-"); print(s or "app")' "$slug")
+          short_slug=$(python3 -c 'import sys; s=sys.argv[1][:8].rstrip("-"); print(s or "app")' "$slug")
           name="${short_slug}-${ver}-jb.zip"
           printf '%s' "$name" | grep -Eq '^[A-Za-z0-9._-]{1,160}$' || { echo "::error::bad file name $name"; exit 1; }
           # Zip from inside ${slug}-jeecgboot so entries sit at zip root (no extra nested wrapper folder on Windows MAX_PATH).
@@ -69,7 +69,7 @@ jobs:
           with zipfile.ZipFile(sys.argv[1]) as z:
               longest = max(((len(n), n) for n in z.namelist()), default=(0, ""))
           print(f"max zip path len: {longest[0]} ({longest[1]})")
-          if longest[0] > 215:
+          if longest[0] > 207:
               print(f"::warning::zip path length {longest[0]} may exceed Windows 260-char MAX_PATH on deep extract dirs")
           PY
           ls -la "$RUNNER_TEMP/$name"

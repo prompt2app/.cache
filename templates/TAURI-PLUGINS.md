@@ -86,3 +86,147 @@ export async function importText(): Promise<string | null> {
 ```
 
 In Rust, a command that only builds the content returns it (`Result<String, String>`); it does not write the file.
+
+## System abilities: use what the OS has, the user installs nothing
+
+Unless `REQUEST.md` names a library or a tool, every ability comes from the operating system through Rust. The app never
+tells the user to install a driver, a browser extension, a command-line tool or another app to make a feature work (no
+BlackHole / VB-Cable, no `brew install`, no ffmpeg or sox on the user's machine).
+
+| Need | macOS | Windows | Crate |
+|---|---|---|---|
+| Record the microphone | CoreAudio | WASAPI | `cpal` + `hound` (WAV), code below |
+| Play sound | CoreAudio | WASAPI | `<audio>` in the page, or `rodio` |
+| Record what the computer plays | ScreenCaptureKit (13+) | WASAPI loopback: an input stream on the default **output** device | `screencapturekit` / `cpal` |
+| Screenshot, screen recording | ScreenCaptureKit | Windows.Graphics.Capture | `xcap` (screenshots) |
+| Read text aloud | AVSpeechSynthesizer | SAPI / WinRT | `speechSynthesis` in the page, or `tts` |
+| Text in a picture (OCR) | Vision | Windows.Media.Ocr | `objc2-vision` / `windows` |
+
+Only the microphone code below was compiled here; for the other rows check the crate's current API first. Platform crates go
+under `[target.'cfg(target_os = "…")'.dependencies]`. The online preview has none of this: behind `isTauri()`, with sample data.
+
+### macOS permissions (without them the feature fails silently)
+
+The Mac app is signed with the hardened runtime: with no entitlement in the signature macOS refuses the microphone, camera
+or location **without asking the user** (log: `requires entitlement com.apple.security.device.audio-input but it is
+missing`). Whenever the app uses one of these, write both files and point `tauri.conf.json` at the first:
+`"bundle": { "macOS": { "entitlements": "Entitlements.plist" } }`. `src-tauri/Info.plist` is merged by Tauri by itself.
+
+| Uses | `src-tauri/Entitlements.plist` (`<true/>`) | `src-tauri/Info.plist` (a sentence that says why, in the user's language) |
+|---|---|---|
+| Microphone | `com.apple.security.device.audio-input` | `NSMicrophoneUsageDescription` |
+| Speech to text | the microphone's | the microphone's + `NSSpeechRecognitionUsageDescription` |
+| Camera | `com.apple.security.device.camera` | `NSCameraUsageDescription` |
+| Location | `com.apple.security.personal-information.location` | `NSLocationUsageDescription`, `NSLocationWhenInUseUsageDescription` |
+| Bluetooth | `com.apple.security.device.bluetooth` | `NSBluetoothAlwaysUsageDescription` |
+| Calendars, reminders | `com.apple.security.personal-information.calendars` | `NSCalendarsFullAccessUsageDescription`, `NSRemindersFullAccessUsageDescription` |
+| Contacts | `com.apple.security.personal-information.addressbook` | `NSContactsUsageDescription` |
+| Photos | `com.apple.security.personal-information.photos-library` | `NSPhotoLibraryUsageDescription` |
+| Controlling other apps (AppleScript) | `com.apple.security.automation.apple-events` | `NSAppleEventsUsageDescription` |
+
+Declare only what the app uses. The factory adds a missing one when it packs the Mac app (`scripts/mac-perms.py`), but the
+user's source needs them too. Screen recording and accessibility have no declaration: the user switches them on in System
+Settings, so say that in the app with a button to `x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture`
+(`?Privacy_Accessibility`). When access is refused, show a message and that button, never an empty recording.
+
+### Recording the microphone (compiled: cpal 0.18.2, hound 3.5.1, clippy clean on macOS)
+
+`cd src-tauri && cargo add cpal hound`; in `run()`: `.manage(recorder::Recorder::default())` and
+`tauri::generate_handler![recorder::start_recording, recorder::stop_recording]`. On Android use a Kotlin plugin
+(`MediaRecorder`, `RECORD_AUDIO` asked for at run time) instead.
+
+```rust
+//! Microphone recording through the system's own audio (cpal: CoreAudio on macOS, WASAPI on Windows). WAV file out.
+use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use std::path::PathBuf;
+use std::sync::mpsc::{Sender, channel};
+use std::sync::{Arc, Mutex};
+use tauri::Manager;
+
+type Writer = Arc<Mutex<Option<hound::WavWriter<std::io::BufWriter<std::fs::File>>>>>;
+
+/// The running recording: a message on `stop` ends it, `done` answers with the file or the error.
+struct Running {
+    stop: Sender<()>,
+    done: std::sync::mpsc::Receiver<Result<PathBuf, String>>,
+}
+
+#[derive(Default)]
+pub struct Recorder(Mutex<Option<Running>>);
+
+fn put<T: cpal::SizedSample>(w: &Writer, data: &[T])
+where
+    f32: cpal::FromSample<T>,
+{
+    if let Ok(mut g) = w.lock()
+        && let Some(w) = g.as_mut()
+    {
+        for s in data {
+            let v: f32 = cpal::Sample::from_sample(*s);
+            let _ = w.write_sample((v.clamp(-1.0, 1.0) * i16::MAX as f32) as i16);
+        }
+    }
+}
+
+// A cpal stream stays on the thread that made it, so one thread owns it from start to stop.
+fn record(path: PathBuf, ready: &Sender<Result<(), String>>, stop: std::sync::mpsc::Receiver<()>) -> Result<PathBuf, String> {
+    let dev = cpal::default_host().default_input_device().ok_or("没有找到麦克风")?;
+    let cfg = dev.default_input_config().map_err(|e| e.to_string())?;
+    let spec = hound::WavSpec {
+        channels: cfg.channels(),
+        sample_rate: cfg.config().sample_rate,
+        bits_per_sample: 16,
+        sample_format: hound::SampleFormat::Int,
+    };
+    let w: Writer = Arc::new(Mutex::new(Some(hound::WavWriter::create(&path, spec).map_err(|e| e.to_string())?)));
+    let (a, err) = (w.clone(), |e| eprintln!("microphone: {e}"));
+    let c = cfg.config();
+    let stream = match cfg.sample_format() {
+        cpal::SampleFormat::F32 => dev.build_input_stream(c, move |d: &[f32], _: &_| put(&a, d), err, None),
+        cpal::SampleFormat::I16 => dev.build_input_stream(c, move |d: &[i16], _: &_| put(&a, d), err, None),
+        cpal::SampleFormat::U16 => dev.build_input_stream(c, move |d: &[u16], _: &_| put(&a, d), err, None),
+        cpal::SampleFormat::I32 => dev.build_input_stream(c, move |d: &[i32], _: &_| put(&a, d), err, None),
+        f => return Err(format!("不支持的录音格式 {f}")),
+    }
+    .map_err(|e| e.to_string())?;
+    stream.play().map_err(|e| e.to_string())?;
+    let _ = ready.send(Ok(()));
+    let _ = stop.recv();
+    drop(stream);
+    if let Some(w) = w.lock().map_err(|e| e.to_string())?.take() {
+        w.finalize().map_err(|e| e.to_string())?;
+    }
+    Ok(path)
+}
+
+#[tauri::command]
+pub fn start_recording(app: tauri::AppHandle, state: tauri::State<Recorder>) -> Result<(), String> {
+    let mut g = state.0.lock().map_err(|e| e.to_string())?;
+    if g.is_some() {
+        return Err("正在录音".into());
+    }
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("recordings");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_err(|e| e.to_string())?.as_millis();
+    let path = dir.join(format!("{ms}.wav"));
+    let ((stop, stop_rx), (done_tx, done), (ready_tx, ready)) = (channel(), channel(), channel());
+    std::thread::spawn(move || {
+        let r = record(path, &ready_tx, stop_rx);
+        if let Err(e) = &r {
+            let _ = ready_tx.send(Err(e.clone()));
+        }
+        let _ = done_tx.send(r);
+    });
+    ready.recv().map_err(|e| e.to_string())??;
+    *g = Some(Running { stop, done });
+    Ok(())
+}
+
+/// Ends the recording and returns the WAV file's path.
+#[tauri::command]
+pub fn stop_recording(state: tauri::State<Recorder>) -> Result<PathBuf, String> {
+    let run = state.0.lock().map_err(|e| e.to_string())?.take().ok_or("没有在录音")?;
+    let _ = run.stop.send(());
+    run.done.recv().map_err(|e| e.to_string())?
+}
+```

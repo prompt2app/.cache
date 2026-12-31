@@ -6,7 +6,7 @@ ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates curl wget git jq procps zip unzip file openssl sudo gnupg ripgrep \
       build-essential pkg-config libwebkit2gtk-4.1-dev libxdo-dev libssl-dev \
-      libayatana-appindicator3-dev librsvg2-dev \
+      libayatana-appindicator3-dev librsvg2-dev libasound2-dev \
       python3 python3-pip python3-pil python3-openpyxl pandoc poppler-utils \
  && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt-get install -y nodejs \
  && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /usr/share/keyrings/gh.gpg \

@@ -223,8 +223,9 @@ together; build yours the same way.
   `README.md` ("界面主题：…").
 - **Where it applies.** Every screen of a Tauri app (desktop and Android: the kit turns the bottom tab bar
   into a side rail on wide windows), every uni-app page (use the `.uni.css` file), and the uni-app front end
-  (or online demo) of a business system. A JeecgBoot system keeps JeecgBoot's own Ant Design Vue look; the
-  theme only styles its uni-app demo. **A website does not use these kits, see "Websites" below.**
+  (or online demo) of a business system. A JeecgBoot system keeps JeecgBoot's own Ant Design Vue look, and its
+  uni-app demo shows that same look, not a kit's (the `jeecgboot` skill, "The online demo"): the theme rules below, the theme
+  line of `REQUEST.md` and the theme picker do not apply to it. **A website does not use these kits, see "Websites" below.**
 - **How.** Copy the kit file as the README says and never edit it; use its `t-` classes for every standard
   part. Your own CSS is for page layout and special widgets only, and takes every color, radius and shadow
   from the kit's variables (`var(--card)`, `var(--r-card)` …): no hard-coded colors. Change the brand color
@@ -369,11 +370,17 @@ looking for caches, SDKs or Gradle files):
   `tauri android init/build`, Gradle or a Kotlin compiler (a native Android project: only
   `bash ../scripts/android-native-check.sh .`, see "Native Android project").
 - **Tauri plugin APIs: read `../templates/TAURI-PLUGINS.md`** (verified Rust init, permission ids and JS calls for
-  dialog, store, fs, http, notification, opener, os, clipboard, SQLite, global shortcut, autostart, geolocation).
+  dialog, store, fs, http, notification, opener, os, clipboard, SQLite, global shortcut, autostart, geolocation;
+  microphone recording; the permissions a Mac app has to declare).
   Do not download library sources from GitHub / crates.io / npm and do not search `~/.cargo/registry` or
   `node_modules` to learn an API that file covers.
 - Prefer an official plugin over native code: write a custom plugin with Kotlin / Swift only when no official
   plugin can do the feature (e.g. notifications, timers, files, dialogs, location are all covered).
+- **System abilities by default.** Unless the request names a library or a tool, recording, screenshots, speech, OCR and the
+  like use what the operating system has (Mac microphone: `cpal`, on CoreAudio), and the user never has to install a driver,
+  an extension or another program for a feature to work. A Mac app that uses the microphone, camera, location, Bluetooth … also
+  declares it (`src-tauri/Entitlements.plist` + `Info.plist`), or macOS refuses it without asking:
+  `../templates/TAURI-PLUGINS.md`, "System abilities".
 
 ## Requirement documents (only if `requirements/` exists)
 
@@ -506,7 +513,8 @@ platform cannot do it, and never just write in the README how it could be done: 
     admin and calls every `/list` API, and checks menus ↔ pages ↔ permission codes. A failure comes back to you to fix.
   - **Online demo only:** the website preview cannot run JeecgBoot, so also keep a small uni-app H5 project
     (`uniapp/`, Part B) that shows the same menus, lists and forms on built-in sample data — a banner on every page
-    says it is a 演示版 and that the real system is the JeecgBoot module. Keep it light; the JeecgBoot code is the
+    says it is a 演示版 and that the real system is the JeecgBoot module. **It must look like the real system**: same shell,
+    menus, columns, cards and sample rows (the skill's "The online demo"). Keep it light; the JeecgBoot code is the
     product. README and docs say this clearly.
   - `README.md` starts with a short notice: this is module-level code (the system's backend module, Vue3 pages and
     SQL), not the whole JeecgBoot framework; it goes into the user's own JeecgBoot 3.9 project (download from

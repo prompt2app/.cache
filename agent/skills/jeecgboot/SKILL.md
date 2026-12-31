@@ -154,6 +154,25 @@ Copy the code generator's vue3 set (section 0). Essentials:
 - Only components and hooks that exist in `../jeecgboot-ref/jeecgboot-vue3/src` (`/@/components/Table`, `/@/components/Modal`,
   `/@/components/Form`, `/@/hooks/system/useListPage`, `/@/hooks/web/useMessage`, `JDictSelectTag`, `JVxeTable`…).
 - Charts / dashboards: the official chart components under `/@/components/chart/` (see `views/dashboard/`).
+- Finished, not generated-looking: amounts right-aligned with thousands separators and two decimals (`customRender`), a fixed
+  `width` on every column, status fields as colored `a-tag`s, at most 2 actions in a row and the rest in `dropDownActions`
+  (the action column never wraps), number + unit on the dashboard's cards, a legend with names and shares on a donut.
+
+### The online demo (`uniapp/`) shows this same system
+
+Users judge the system by the online preview, then run the JeecgBoot project: what they saw there is what they must get.
+Write the Vue3 pages first, then the demo from them. On wide screens (H5, ≥ 992px):
+- **Shell:** JeecgBoot's own: side menu 210px, `#001529`, white-ish text, the current item filled `#1890ff`; the top menu row is the
+  system name with its icon and the sub-menus under it, opened; header bar 60px `#018ffb` with white text and the user at the right; a
+  row of page tabs under it; page background `#f0f2f5`, white blocks, radius 2–4px, no large shadows or gradients. Use
+  `biz-classic.uni.css` and override its variables for this (`--primary`, `--primary-fill`, `--link`: `#1890ff`; `--side-bg`:
+  `#001529`; `--side-on-bg`: `#1890ff`). No theme picker.
+- **Pages:** the same menus with the same names in the same order as `03_<slug>_menu.sql`; per list the same search fields, toolbar
+  buttons, columns (names and order), status texts and tag colors, row actions and form fields as `<E>.data.ts` / `<E>List.vue`.
+- **Dashboard:** the same cards, the same charts of the same type, in the same places on both sides. A nice idea for one side goes
+  into both, or into neither.
+- **Data:** the demo's sample rows are the rows of `04_<slug>_demo_data.sql` (same numbers, names, amounts), so the totals agree too.
+On a phone the demo may turn tables into cards; names, fields and data stay the same. A revision that changes a page changes both.
 
 ## 4. Menu and permission SQL (the part that breaks the whole admin UI when wrong)
 
@@ -206,6 +225,7 @@ JeecgBoot's own tables. No `CREATE DATABASE` / `USE` — the scripts run on the 
 
 - `grep` that every `@RequiresPermissions("…")`, every `v-auth="'…'"` and every `perms` in `03_*_menu.sql` are the same set.
 - Every page in the menu SQL has its `.vue`; every `.api.ts` URL has a controller mapping.
+- Go through the menu once more: each page's demo has the same name, columns, buttons, cards and sample rows as its `.vue`.
 - README / `docs/DEPLOYMENT.md`: copy `jeecg-module-<slug>` into `jeecg-boot/jeecg-boot-module/`, add
   `<module>jeecg-module-<slug></module>` to `jeecg-boot-module/pom.xml` and the dependency to
   `jeecg-module-system/jeecg-system-start/pom.xml`; copy `jeecgboot-vue3/src/views/<slug>` into the user's
