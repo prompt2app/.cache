@@ -2508,6 +2508,45 @@ jobs:
             done
             hdiutil detach "$mnt" >/dev/null
           done
+      # The fixed certificate (scripts/sign-macos.sh says why): the app goes to sign-macos and comes back signed. Whatever
+      # goes wrong here, the ad-hoc signed dmg in out/ is published as it is.
+      - name: Hand the app over for signing
+        id: hand
+        if: steps.kind.outputs.native != 'true'
+        continue-on-error: true
+        timeout-minutes: 3
+        shell: bash
+        run: bash scripts/sign-macos.sh pack out/*.dmg "$RUNNER_TEMP/app.tgz"
+      - uses: actions/upload-artifact@v4
+        id: handed
+        if: steps.hand.outcome == 'success'
+        continue-on-error: true
+        with: { name: mac-app, path: "${{ runner.temp }}/app.tgz", if-no-files-found: error, retention-days: 1, compression-level: 0, overwrite: true }
+      - name: Wait for the signed app
+        id: signed
+        if: steps.handed.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 4
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/mac-race.py signed
+      - uses: actions/download-artifact@v4
+        id: back
+        if: steps.signed.outputs.ready == 'true'
+        continue-on-error: true
+        with: { name: mac-app-signed, path: "${{ runner.temp }}/signed" }
+      - name: Put the signed app into the dmg
+        id: swap
+        if: steps.back.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        shell: bash
+        run: bash scripts/sign-macos.sh swap out/*.dmg "$RUNNER_TEMP/signed/app.tgz"
+      - name: No fixed certificate
+        if: steps.kind.outputs.native != 'true' && steps.swap.outcome != 'success'
+        shell: bash
+        run: echo "::warning::ad-hoc signed dmg; macOS asks for this app's permissions again after the update"
       - name: Report failure
         if: failure()
         shell: bash
@@ -2521,6 +2560,38 @@ jobs:
         continue-on-error: true
         shell: bash
         run: bash scripts/app-deps.sh save macos
+
+  # Signs the app of the macOS build with the factory's fixed certificate and hands it back (scripts/sign-macos.sh). Runs
+  # none of the app's code; the build jobs never see the certificate. Nothing waits for this job but the build, 3 minutes.
+  sign-macos:
+    needs: [generate, prepare]
+    if: ${{ !cancelled() && ((needs.generate.result == 'success' && needs.generate.outputs.refused != 'true') || needs.prepare.result == 'success') && inputs.mode != 'revise' && contains(format(',{0},', inputs.platforms), ',macos,') && needs.generate.outputs.native != 'true' && needs.prepare.outputs.native != 'true' }}
+    runs-on: ubuntu-24.04
+    permissions: {contents: read, actions: read}
+    timeout-minutes: 80
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for the app
+        id: app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_CERT: ${{ secrets.MAC_CERT_B64 != '' }}
+        run: |
+          [ "$HAS_CERT" = true ] || { echo "::warning::no MAC_CERT_B64: Mac apps stay ad-hoc signed"; exit 0; }
+          python3 -I scripts/mac-race.py app
+      - uses: actions/download-artifact@v4
+        if: steps.app.outputs.ready == 'true'
+        with: { name: mac-app, path: in }
+      - name: Sign
+        if: steps.app.outputs.ready == 'true'
+        env:
+          MAC_CERT_B64: ${{ secrets.MAC_CERT_B64 }}
+          MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+        run: mkdir out && bash scripts/sign-macos.sh sign in/app.tgz out/app.tgz
+      - uses: actions/upload-artifact@v4
+        if: steps.app.outputs.ready == 'true'
+        with: { name: mac-app-signed, path: out/app.tgz, if-no-files-found: error, retention-days: 1, compression-level: 0, overwrite: true }
 
   # No runner for `macos` within a minute: ask a second time next to it, and keep the one that starts first
   # (scripts/mac-race.py says why). Windows and Android build and are published meanwhile.
