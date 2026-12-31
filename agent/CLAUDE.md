@@ -102,7 +102,7 @@ app of your own that imitates it. Do not write a lookalike, and do not just tell
 
 Used in two cases only; everything else stays a Tauri app:
 - the app is an existing native Android project (Gradle, Kotlin / Java) the user asked to build on (see above);
-- the request itself asks for a native Android app (「原生」「原生安卓」「原生 App」「用 Kotlin 写」「native Android」…)
+- the request itself asks for a native Android app (for Windows / Mac 「原生」 means something else: see 「原生」 on Windows / Mac) (「原生」「原生安卓」「原生 App」「用 Kotlin 写」「native Android」…)
   and `android` is a target. For a new app, start from the template: `cp -R ../templates/android-native/. .`
   (Kotlin + Jetpack Compose, verified to build an unsigned release APK), then rename it in one pass: `namespace`,
   `applicationId` (`dev.prompt2app.<slug with no dashes>`), the Kotlin package folder and `package` lines,
@@ -360,7 +360,22 @@ bash "$GEN_IMAGE" "<detailed prompt>" <out.png> [1024x1024|1536x1024|1024x1536]
   project sits next to it, the Tauri tooling must ignore it (no workspace entry; `tsconfig` `include`
   only `src`).
 
-### Starting the Tauri project: use the template (unless the user named another stack)
+### 「原生」 on Windows / Mac: still a Tauri app
+
+「原生桌面版」「macOS 用 Swift / SwiftUI / AppKit」「Windows 用 C# / WPF / WinUI」「native desktop app」, Electron, Qt, Flutter …: the
+factory writes code on Linux and packages Windows and Mac **only from the Tauri project** at the repository root (Part A).
+Swift or C# cannot be compiled or tested here and leaves the user with no installer at all. So, new app or change:
+- Build **one** Tauri project for both systems, at the root as always. No `macos/` and `windows/` folders with Swift,
+  Xcode, C# or .NET projects next to it or instead of it, also when the request names that language or framework.
+- Give the user what they mean by native: the desktop look (`desktop.css`, "Computer software" in the theme rules), real
+  system features from Rust (`../templates/TAURI-PLUGINS.md`, "System abilities"), menus, tray, shortcuts, permissions.
+  A system function without a Rust crate: call its C or Objective-C API from Rust, behind `#[cfg(target_os = "…")]`.
+- Say it plainly, in your first sentence and in the summary, in the user's language: the Mac and Windows versions are built with Tauri (a Rust
+  program with a web-based window), not with Swift / C#, because only this can be turned into installers here. Do not
+  ask first, and never call the result a Swift, C# or 「纯原生」 app.
+- An existing desktop-native project the user wants to build on is the "Unclear case" above, not this one.
+
+### Starting the Tauri project: use the template
 `../templates/tauri-app/` is a ready, verified Tauri 2 project with no UI framework: Vite + TypeScript, `src-tauri/`
 with tauri 2.13 + tauri-plugin-opener + serde, a pinned `Cargo.lock`, `pnpm-workspace.yaml` (esbuild allowed), a
 strict CSP and relative asset paths. It already passes `pnpm install`, `pnpm build`, `cargo build`, `cargo test` and

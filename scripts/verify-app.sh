@@ -97,6 +97,10 @@ fi
 # Deliverables that the website and the publish step rely on.
 for f in README.md LICENSE; do [ -f "$f" ] || missing "$f"; done
 if $want_tauri; then
+  # Swift / C# instead of Tauri (P2APP-94): the repair run must know that no fix to that code can help.
+  if [ ! -f src-tauri/tauri.conf.json ] && [ -n "$(find . \( -name node_modules -o -name .git \) -prune -o \( -name '*.swift' -o -name '*.csproj' -o -name '*.xcodeproj' -o -name Package.swift \) -print 2>/dev/null | head -1)" ]; then
+    missing "a Tauri project. The Windows / Mac version is written in Swift or C#. The factory packages these only from a Tauri project at the repository root: rewrite it as one (agent/CLAUDE.md, 「原生」 on Windows / Mac), start with: cp -R ../templates/tauri-app/. ."
+  fi
   for f in src-tauri/tauri.conf.json src-tauri/src/lib.rs; do [ -f "$f" ] || missing "$f"; done
 fi
 if $native; then
