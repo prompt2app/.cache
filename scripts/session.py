@@ -1081,20 +1081,31 @@ class Session:
             ok = ok and rc == 0
         # Windows-only Rust code is compiled nowhere else before 打包 (scripts/win-check.sh; no secret: build.rs runs).
         if "windows" in plats and (self.work / "src-tauri" / "Cargo.toml").exists():
-            rc = self.run(["bash", str(SCRIPTS / "win-check.sh"), str(self.work)], self.work, BUILD_TIMEOUT,
-                          out=out, env=git_env(), append=True)
+            rc = self.app_check("win-check.sh", out)
             ok = ok and rc == 0
         # A native Android project (Gradle at the root, no Tauri) is built as the APK pack builds it.
         if self.native_android():
-            rc = self.run(["bash", str(SCRIPTS / "android-native-check.sh"), str(self.work)], self.work, BUILD_TIMEOUT,
-                          out=out, env=git_env(), append=True)
+            rc = self.app_check("android-native-check.sh", out)
             ok = ok and rc == 0
         # The app's own Android plugin code (Kotlin) is compiled nowhere else before 打包 (scripts/android-check.sh).
         if "android" in plats and (self.work / "src-tauri" / "Cargo.toml").exists():
-            rc = self.run(["bash", str(SCRIPTS / "android-check.sh"), str(self.work)], self.work, BUILD_TIMEOUT,
-                          out=out, env=git_env(), append=True)
+            rc = self.app_check("android-check.sh", out)
             ok = ok and rc == 0
         return ok
+
+    def app_check(self, script, out):
+        """One of the compile checks (win-check.sh, android-check.sh, android-native-check.sh). Out of time is not a
+        compile error: like the factory's other own troubles in these scripts it only warns, 打包 compiles the app
+        anyway. 2026-12-31: a big native app needed more than BUILD_TIMEOUT; the AI was sent to repair a build
+        without any error in it, the second check ran out of time too, and the user got 「没有通过编译」 after 25 minutes."""
+        t0 = time.time()
+        rc = self.run(["bash", str(SCRIPTS / script), str(self.work)], self.work, BUILD_TIMEOUT,
+                      out=out, env=git_env(), append=True)
+        log(f"{script}: exit {rc} after {int(time.time() - t0)}s")
+        if rc == 124:
+            log(f"::warning::{script}: out of time, check skipped")
+            return 0
+        return rc
 
     def native_android(self):
         """A native Android project (agent/CLAUDE.md "Native Android project"): Gradle wrapper and settings at the root,

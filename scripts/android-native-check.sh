@@ -15,6 +15,8 @@
 #
 # The copy and Gradle's caches are kept (TMPDIR) for the next round: incremental builds take well under a minute.
 # One check at a time (flock): a dev session warms it in the background.
+# timeout --foreground: the build stays in this script's process group, so a caller that gives up (session.py kills the
+# group) stops the build too. Without it the build went on alone and kept the lock: the next check could only wait.
 set -uo pipefail
 
 dir="${1:?usage: android-native-check.sh <project-dir>}"
@@ -104,7 +106,7 @@ if [ -f p2a-android-prebuild.sh ]; then
     command -v rustup >/dev/null 2>&1 && rustup target add aarch64-linux-android >/dev/null 2>&1 || true
     command -v cargo-ndk >/dev/null 2>&1 || cargo install cargo-ndk --locked >/dev/null 2>&1 || true
   fi
-  out=$(timeout 1500 bash p2a-android-prebuild.sh 2>&1); rc=$?
+  out=$(timeout --foreground 1500 bash p2a-android-prebuild.sh 2>&1); rc=$?
   if [ $rc -ne 0 ]; then
     if printf '%s\n' "$out" | grep -qE "$net_re"; then printf '%s\n' "$out" | tail -n 20; warn "prebuild failed (network)"; fi
     echo "GATE FAILED: p2a-android-prebuild.sh fails (exit $rc); the APK pack runs it first and would fail the same way."
@@ -115,7 +117,7 @@ fi
 
 for i in 1 2 3; do
   # Kotlin in Gradle's own JVM: a separate Kotlin daemon ran out of memory next to the session's other builds.
-  out=$(timeout 1800 ./gradlew --console=plain -Dorg.gradle.jvmargs=-Xmx3g -Pkotlin.compiler.execution.strategy=in-process \
+  out=$(timeout --foreground 1800 ./gradlew --console=plain -Dorg.gradle.jvmargs=-Xmx3g -Pkotlin.compiler.execution.strategy=in-process \
     -Pkotlin.jvm.target.validation.mode=warning "${init_args[@]}" "$task" 2>&1); rc=$?
   [ $rc -eq 0 ] && break
   [ $rc -eq 124 ] && warn "gradle timed out"
