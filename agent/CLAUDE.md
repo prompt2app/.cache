@@ -355,6 +355,16 @@ bash "$GEN_IMAGE" "<detailed prompt>" <out.png> [1024x1024|1536x1024|1024x1536]
 - Both kinds listed → build **both**, and keep them consistent: same app name, same feature set,
   same data model and wording, same visual identity (colors, icon motif). Each side still uses its
   own platform idiom. Do the Tauri project first, then port it to uni-app.
+- **First of all: what needs the system?** Before you write code, go through the request and pick out every feature that a plain
+  page or program cannot do by itself: recording the screen or the computer's sound, screenshots, text in pictures, tray / menu bar,
+  global shortcuts, controlling the mouse and keyboard, other apps' windows, start at login, files outside the app, Bluetooth,
+  notifications, floating windows. For each one decide per target platform how it is done there, from
+  `../templates/TAURI-PLUGINS.md` ("System abilities" and the verified files), before the screens: it is the heart of the app.
+  `windows` and `macos` both listed: the code for both, each behind its `#[cfg(...)]`. The user has not named a system: every listed
+  one has to work, never only the one you can test.
+- **A listed platform cannot do it** (a website or mini-program has no tray, global shortcuts or control of the mouse): build what does work
+  there, leave the rest out of that version (no dead button, no pretended result), and say in the summary in one plain sentence which
+  feature is missing and that a Windows / Mac version can do it (「增加平台」 on the app's page).
 - Shared root files (always): `app.json`, `README.md`, `LICENSE` (see "Identity & files").
 - `uniapp/` is an independent npm project (its own `package.json`, `node_modules`, `dist`). When a Tauri
   project sits next to it, the Tauri tooling must ignore it (no workspace entry; `tsconfig` `include`
