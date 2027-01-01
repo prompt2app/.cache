@@ -104,6 +104,7 @@ BlackHole / VB-Cable, no `brew install`, no ffmpeg or sox on the user's machine)
 
 Only the microphone code and the screen code below were compiled and run here; for the other rows check the crate's current API first. Platform crates go
 under `[target.'cfg(target_os = "…")'.dependencies]`. The online preview has none of this: behind `isTauri()`, with sample data.
+Android records its screen as well: "Screen recording on Android" below.
 
 ### macOS permissions (without them the feature fails silently)
 
@@ -196,6 +197,34 @@ of text of a picture, offline. Copy them, do not write your own; keep only what 
    `asset: http://asset.localhost` in the CSP's `img-src` and a new `media-src 'self'`). Listen to `screen-recording-ended`: the
    recording can also end by itself (menu bar of the Mac, screen unplugged). Windows draws a yellow frame around the screen while it is
    recorded; it is not in the file: say so next to the button, it is no fault.
+
+### Screen recording on Android (run on Android 16)
+
+`../templates/screen-capture/tauri-plugin-screen-rec/` is a finished local plugin: the whole screen as an MP4 (H.264, 30 fps, AAC) while
+the user is in other apps too, with what the phone plays and/or the microphone, the notification that Android demands, a copy in the gallery.
+Copy it, do not write your own; a phone can record its screen, so never leave it out or send the user to a computer for it.
+
+1. `cp -r ../templates/screen-capture/tauri-plugin-screen-rec src-tauri/`; in `src-tauri/Cargo.toml` `[dependencies]`
+   `tauri-plugin-screen-rec = { path = "tauri-plugin-screen-rec" }`; in `lib.rs` `.plugin(tauri_plugin_screen_rec::init())`. Service and
+   permissions are in the plugin's own manifest: nothing to add to the app's.
+2. `src-tauri/capabilities/screen-rec.json`:
+   `{ "identifier": "screen-rec", "windows": ["main"], "platforms": ["android"], "permissions": ["screen-rec:default"] }`
+3. In the page, on Android only (Windows and Mac: the commands above):
+   ```ts
+   import { addPluginListener, invoke } from "@tauri-apps/api/core";
+   await addPluginListener("screen-rec", "ended", (r: { path: string | null; error: string | null }) => show(r)); // once, at the start
+   await invoke("plugin:screen-rec|start", { sound: true, mic: false, gallery: true }); // resolves when it records
+   await invoke("plugin:screen-rec|stop"); // { path }
+   ```
+   `start` asks for everything itself: sound, notification, then the system's own question, which comes **every time** (Android's rule; say so
+   next to the button, it cannot be skipped). A refusal rejects with a sentence for the user.
+4. The user mostly stops it from outside the app (a tap on the notification, or the red chip in the status bar), so the page has to follow
+   `ended`, not only its own button. Play the file with `convertFileSrc(path)`, set up as in step 7 above.
+5. The phone's sound needs Android 10; below that offer the microphone only. Apps may forbid being recorded (music and video services: silence;
+   banking, passwords: a black picture): say so in the README, it is no fault. Turning the phone keeps the picture's size, with black bars.
+6. A native Android project (Kotlin): `ScreenRecordService.kt` has no Tauri in it. Copy it with the manifest's lines, and do in the activity what
+   `ScreenRecPlugin.kt` does (permissions, `createScreenCaptureIntent`, `ScreenRecordService.start`).
+(The picture, the phone's sound, both ways to stop and a minute's recording were checked; the microphone was only opened, in an emulator.)
 
 ### Recording the microphone (compiled: cpal 0.18.2, hound 3.5.1, clippy clean on macOS)
 
