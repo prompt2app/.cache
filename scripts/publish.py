@@ -73,6 +73,29 @@ def read_meta(source_zip, slug):
     return app, version
 
 
+def whats_new(source_zip, version):
+    """The top entry of the app's CHANGELOG.md when it is this version's: up to five plain lines for the 新版提醒 of installed
+    apps (the site's src/appupdate.js). Empty when there is none."""
+    try:
+        with zipfile.ZipFile(source_zip) as z:
+            name = next((n for n in z.namelist() if n.count("/") == 1 and n.endswith("/CHANGELOG.md")), None)
+            text = z.read(name).decode("utf-8", "replace") if name else ""
+    except (OSError, zipfile.BadZipFile):
+        return ""
+    m = re.search(r"^##[ \t]+([^\n]*)\n(.*?)(?=^##[ \t]|\Z)", text, re.M | re.S)
+    if not m or not re.search(r"(?<![\d.])" + re.escape(version) + r"(?![\d.])", m.group(1)):
+        return ""
+    lines = []
+    for line in m.group(2).splitlines():
+        if re.match(r"(?:[-*+]|\d+[.)])[ \t]+", line):  # top-level items only: no headings, no details below them
+            line = re.sub(r"^(?:[-*+]|\d+[.)])[ \t]+", "", line)
+            line = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", line)
+            line = re.sub(r"\*\*|__|`", "", line).strip()
+            if line:
+                lines.append("· " + (line if len(line) <= 70 else line[:69] + "…"))
+    return "\n".join(lines[:5])
+
+
 def extract_icon(source_zip, slug, version):
     """Copies the app's icon out of the source zip as <slug>-<version>-icon.png (shown on the result page).
 
@@ -303,6 +326,7 @@ def main():
         report({"status": "failed", "message": "源码包没有生成成功"})
         return 1
     app, version = read_meta(source, slug)
+    app["whats_new"] = whats_new(source, version)
     slug = "".join(c for c in (app.get("slug") or slug).lower() if c.isalnum() or c == "-")[:60] or slug
 
     OUT.mkdir(exist_ok=True)
