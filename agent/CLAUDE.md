@@ -385,10 +385,12 @@ strict CSP and relative asset paths. It already passes `pnpm install`, `pnpm bui
   it in one pass: `package.json` `name`; `src-tauri/Cargo.toml` package `name` and `[lib] name` (`<slug>_lib`, and the
   same name in `src-tauri/src/main.rs`); `tauri.conf.json` `productName`, window `title`, `identifier`
   (`dev.prompt2app.<slug>`); `index.html` `<title>` and `lang`. Keep the versions in `Cargo.lock`. Add the UI
-  framework you choose (Vue, React, Svelte, … or none) with `pnpm add`, and plugins as
+  framework with `pnpm add` (computer software: React 19 + `@vitejs/plugin-react`, as in our own 100Pass and 100mail,
+  or none for one small window; a phone app: Vue, React, … or none), and plugins as
   `../templates/TAURI-PLUGINS.md` shows.
-- **Do not use the template** when the request names a different stack for this part of the app (another
-  framework or language for the desktop / mobile app, or a project layout of its own): follow the request instead.
+- **Do not use the template** when the request names a different stack for a **phone** app (another
+  framework or language, or a project layout of its own): follow the request instead. Windows / Mac software always uses
+  it, see 「原生」 above.
   Choosing a front-end framework (Vue, React, …) is not a different stack: copy the template and add it.
 - A revision whose app already has `src-tauri/` keeps its own project; never copy the template over it.
 

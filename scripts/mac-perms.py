@@ -20,7 +20,7 @@ E = "com.apple.security."
 # name, what in the code means it is used, entitlements, {Info.plist key: (Chinese, English)}
 RULES = [
     ("microphone", r"\bcpal\b|\brodio::(?:microphone|Microphone)|tauri[-_]plugin[-_]mic|AVAudioRecorder|AVAudioEngine|AVCaptureDevice\w*Audio"
-                   r"|getUserMedia\s*\(\s*\{[^}]*\baudio\s*:(?!\s*false)|new\s+\(?(?:window\.)?(?:webkit)?SpeechRecognition|SFSpeechRecognizer",
+                   r"|with_captures_microphone|getUserMedia\s*\(\s*\{[^}]*\baudio\s*:(?!\s*false)|new\s+\(?(?:window\.)?(?:webkit)?SpeechRecognition|SFSpeechRecognizer",
      [E + "device.audio-input"], {"NSMicrophoneUsageDescription": ("需要使用麦克风来录音", "needs the microphone to record sound")}),
     ("speech recognition", r"(?:webkit)?SpeechRecognition\s*\(|SFSpeechRecognizer",
      [], {"NSSpeechRecognitionUsageDescription": ("需要把你说的话转成文字", "needs speech recognition to turn your voice into text")}),
