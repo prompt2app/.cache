@@ -64,12 +64,11 @@
     const later = () => { save({ until: Date.now() + 24 * HOUR }); close(); };
     button(W.get, true, async () => {
       if (await openPage(u.url)) return later();
-      let copied = false;
-      try { await navigator.clipboard.writeText(u.url); copied = true; } catch {}
-      const note = el("div", { marginTop: "10px", fontSize: "13px", color: soft, overflowWrap: "anywhere", userSelect: "text", webkitUserSelect: "text" }, (copied ? W.copied + "\n" : W.open) + u.url);
-      note.style.whiteSpace = "pre-line";
+      // The address first: the clipboard may never answer.
+      const note = el("div", { marginTop: "10px", fontSize: "13px", color: soft, overflowWrap: "anywhere", whiteSpace: "pre-line", userSelect: "text", webkitUserSelect: "text" }, `${W.open}\n${u.url}`);
       if (card.lastChild !== row) card.lastChild.remove();
       card.append(note);
+      try { await navigator.clipboard.writeText(u.url); note.textContent = `${W.copied}\n${u.url}`; } catch {}
     });
     button(W.skip, false, () => { save({ skip: u.version }); close(); });
     button(W.later, false, later);
