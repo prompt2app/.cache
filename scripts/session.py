@@ -684,7 +684,7 @@ class Session:
                     if isinstance(sup, dict) and isinstance(sup.get("id"), str) and isinstance(sup.get("text"), str) \
                             and sup["id"] not in self.supp_seen and sup["text"].strip():
                         self.supp_seen.add(sup["id"])
-                        self.supp_queue.append((sup["id"], sup["text"].strip()[:10000],
+                        self.supp_queue.append((sup["id"], sup["text"].strip()[:12000],
                                                 sup.get("first_image"), sup.get("last_image")))
             return status, data
 
