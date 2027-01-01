@@ -1,4 +1,4 @@
-//! Screenshot, screen recording (MP4) and text recognition with what macOS has built in. Nothing to install.
+//! Screenshot, screen recording (MP4) and text recognition with what macOS and Windows have built in. Nothing to install.
 use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::{Emitter, Manager};
@@ -15,7 +15,7 @@ fn new_file(app: &tauri::AppHandle, ext: &str) -> Result<PathBuf, String> {
 
 // `async`: these calls wait for the system and must not block the window's thread.
 
-/// False: not allowed yet. macOS has then shown its question (only ever once): show the settings button.
+/// False: not allowed yet (only on a Mac). macOS has then shown its question (only ever once): show the settings button.
 #[tauri::command(async)]
 pub fn screen_allowed() -> bool {
     sys::allowed()
@@ -194,11 +194,15 @@ pub mod sys {
     }
 }
 
-/// Other systems: the factory compiles on Linux. When Windows is a target write its own `sys` (table above), not this.
-#[cfg(not(target_os = "macos"))]
+#[cfg(windows)]
+#[path = "screen_windows.rs"]
+pub mod sys;
+
+/// Only so that the factory can compile the app on Linux.
+#[cfg(not(any(target_os = "macos", windows)))]
 pub mod sys {
     use std::path::{Path, PathBuf};
-    const NO: &str = "这个功能目前只支持 Mac";
+    const NO: &str = "这个功能支持 Mac 和 Windows";
 
     pub struct Recording;
     pub fn allowed() -> bool {

@@ -385,8 +385,8 @@ strict CSP and relative asset paths. It already passes `pnpm install`, `pnpm bui
   it in one pass: `package.json` `name`; `src-tauri/Cargo.toml` package `name` and `[lib] name` (`<slug>_lib`, and the
   same name in `src-tauri/src/main.rs`); `tauri.conf.json` `productName`, window `title`, `identifier`
   (`dev.prompt2app.<slug>`); `index.html` `<title>` and `lang`. Keep the versions in `Cargo.lock`. Add the UI
-  framework with `pnpm add` (computer software: React 19 + `@vitejs/plugin-react`, as in our own 100Pass and 100mail,
-  or none for one small window; a phone app: Vue, React, … or none), and plugins as
+  framework with `pnpm add` (computer software: always React 19 + `@vitejs/plugin-react`, as in our own 100Pass and 100mail,
+  also for a small window; a phone app: Vue, React, … or none), and plugins as
   `../templates/TAURI-PLUGINS.md` shows.
 - **Do not use the template** when the request names a different stack for a **phone** app (another
   framework or language, or a project layout of its own): follow the request instead. Windows / Mac software always uses
@@ -716,7 +716,7 @@ repeating instructions. Write independent guides together in one turn.
    If the app needs the operating system (files, folders, clipboard, notifications, tray,
    global shortcuts, processes, network, system settings, hardware info, audio…), implement it
    for real in Rust (Tauri commands / plugins) — not by pretending in the UI.
-2. **Stack:** Tauri 2 (Rust) + Vite + TypeScript frontend (React, Vue or none; start from the template, see
+2. **Stack:** Tauri 2 (Rust) + Vite + TypeScript frontend (computer software: React; a phone app: React, Vue or none; start from the template, see
    "Starting the Tauri project"). One codebase for
    desktop and mobile:
    - `src-tauri/src/lib.rs` has `#[cfg_attr(mobile, tauri::mobile_entry_point)] pub fn run()`.

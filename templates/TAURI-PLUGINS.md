@@ -98,11 +98,11 @@ BlackHole / VB-Cable, no `brew install`, no ffmpeg or sox on the user's machine)
 | Record the microphone | CoreAudio | WASAPI | `cpal` + `hound` (WAV), code below |
 | Play sound | CoreAudio | WASAPI | `<audio>` in the page, or `rodio` |
 | Record what the computer plays | ScreenCaptureKit (13+) | WASAPI loopback: an input stream on the default **output** device | `screencapturekit` / `cpal` |
-| Screenshot, screen recording | ScreenCaptureKit: **copy the verified file below** | Windows.Graphics.Capture | Mac `screencapturekit`; Windows `xcap` (screenshots), `windows-capture` (video) |
+| Screenshot, screen recording | ScreenCaptureKit | Windows.Graphics.Capture, Media Foundation | **copy the verified files below** |
 | Read text aloud | AVSpeechSynthesizer | SAPI / WinRT | `speechSynthesis` in the page, or `tts` |
-| Text in a picture (OCR) | Vision: **in the same file** | Windows.Media.Ocr | `objc2-vision` / `windows` |
+| Text in a picture (OCR) | Vision | Windows.Media.Ocr | **in the same files** |
 
-Only the microphone code and the Mac screen code below were compiled and run here; for the other rows check the crate's current API first. Platform crates go
+Only the microphone code and the screen code below were compiled and run here; for the other rows check the crate's current API first. Platform crates go
 under `[target.'cfg(target_os = "…")'.dependencies]`. The online preview has none of this: behind `isTauri()`, with sample data.
 
 ### macOS permissions (without them the feature fails silently)
@@ -153,40 +153,49 @@ tauri::tray::TrayIconBuilder::with_id("main")
     .build(app)?;
 ```
 
-### Screenshot, screen recording, text in a picture on a Mac (run on macOS 27 in a packed universal app)
+### Screenshot, screen recording, text in a picture (run on macOS 27 and Windows Server 2025)
 
-`../templates/mac-capture/screen.rs` has all three with real macOS functions: a sharp PNG of the main screen without the app's
-own windows, an MP4 (H.264, 30 fps, the computer's sound, the microphone) that the system writes itself, and the lines of text
-of a picture (Chinese, English, Japanese, Korean, offline). Copy it, do not write your own; keep only what the app uses.
+`../templates/screen-capture/` has all three for both systems: `screen.rs` (the commands and the Mac) and `screen_windows.rs`. A sharp
+PNG of the main screen without the app's own windows, an MP4 (H.264, 30 fps, the computer's sound, the microphone), and the lines
+of text of a picture, offline. Copy them, do not write your own; keep only what the app uses. Same commands on both systems.
 
-1. `cp ../templates/mac-capture/screen.rs src-tauri/src/`, `pub mod screen;` in `lib.rs`, `.manage(screen::Screen::default())` and
+1. `cp ../templates/screen-capture/*.rs src-tauri/src/` (Mac only: just `screen.rs`, and delete its two lines for `windows`);
+   `pub mod screen;` in `lib.rs`, `.manage(screen::Screen::default())` and
    `generate_handler![screen::screen_allowed, screen::take_screenshot, screen::start_screen_recording, screen::stop_screen_recording, screen::read_text]`.
-2. `src-tauri/Cargo.toml` (exactly this version, the one PPDesk ships with):
+2. `src-tauri/Cargo.toml` (`screencapturekit` exactly this version, the one PPDesk ships with):
    ```toml
    [target.'cfg(target_os = "macos")'.dependencies]
    screencapturekit = { version = "=12.0.0", features = ["macos_15_0"] }
    objc2 = "0.6"
    objc2-foundation = "0.3"
    objc2-vision = "0.3"
+
+   [target.'cfg(windows)'.dependencies]
+   cpal = "0.18"
+   png = "0.18"
+   windows = { version = "0.62", features = ["Foundation", "Foundation_Collections", "Globalization", "Graphics_Capture", "Graphics_DirectX", "Graphics_DirectX_Direct3D11", "Graphics_Imaging", "Media_Ocr", "Storage", "Storage_Streams", "Win32_Foundation", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Gdi", "Win32_Media_MediaFoundation", "Win32_System_Com", "Win32_System_WinRT", "Win32_System_WinRT_Direct3D11", "Win32_System_WinRT_Graphics_Capture", "Win32_UI_WindowsAndMessaging"] }
    ```
-3. `src-tauri/build.rs`, before `tauri_build::build()`. **Without it the app builds and then quits at the start**
+3. Mac, `src-tauri/build.rs`, before `tauri_build::build()`. **Without it the app builds and then quits at the start**
    (`Library not loaded: @rpath/libswift_Concurrency.dylib`), and no check on Linux can show that:
    ```rust
    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
        println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
    }
    ```
-4. `tauri.conf.json`: `"bundle": { "macOS": { "minimumSystemVersion": "14.0" } }`. Recording needs macOS 15 (the command says so on
-   14). Write both in the README.
-5. Permission: the user switches the app on in System Settings → Privacy & Security → Screen & System Audio Recording, and opens it
+4. Mac, `tauri.conf.json`: `"bundle": { "macOS": { "minimumSystemVersion": "14.0" } }`. Recording needs macOS 15 (the command says so on
+   14). Windows: 10 (1903) or newer. Write both in the README.
+5. Mac permission: the user switches the app on in System Settings → Privacy & Security → Screen & System Audio Recording, and opens it
    again. Call `screen_allowed` when the user starts the feature, not at launch; on `false` show that sentence and the button to the settings (below
-   in "macOS permissions"). With `mic` also the microphone's entitlement and usage text. Text recognition needs no permission. Its first use in an app takes 10 to 15 seconds
-   (macOS loads the model), later ones about a second: show 「识别中…」 and keep the window usable.
-6. In the page: `convertFileSrc(path)` shows the picture or video (`tauri` feature `protocol-asset`; `app.security.assetProtocol` enabled with the scope `$APPDATA/captures/*`, and
-   `asset: http://asset.localhost` in the CSP's `img-src` and a new `media-src 'self'`). Listen to `screen-recording-ended`: the user can also end it from the menu bar.
-
-On other systems the file only answers 「这个功能目前只支持 Mac」. When `windows` is a target, write the Windows side too (the table's
-crates, `#[cfg(windows)] pub mod sys` with the same functions): never ship that answer as the Windows version.
+   in "macOS permissions"). With `mic` also the microphone's entitlement and usage text. Windows asks for nothing: never show
+   Mac sentences there.
+6. Text recognition needs no permission. On a Mac its first use in an app takes 10 to 15 seconds (macOS loads the model), later
+   ones about a second: show 「识别中…」 and keep the window usable. Windows reads the languages that it has a pack for; a Chinese
+   Windows has Chinese. Without one the command says where to add it: show that text.
+   (Run with the English pack only; Chinese on Windows is not tested yet: ask the user to check it.)
+7. In the page: `convertFileSrc(path)` shows the picture or video (`tauri` feature `protocol-asset`; `app.security.assetProtocol` enabled with the scope `$APPDATA/captures/*`, and
+   `asset: http://asset.localhost` in the CSP's `img-src` and a new `media-src 'self'`). Listen to `screen-recording-ended`: the
+   recording can also end by itself (menu bar of the Mac, screen unplugged). Windows draws a yellow frame around the screen while it is
+   recorded; it is not in the file: say so next to the button, it is no fault.
 
 ### Recording the microphone (compiled: cpal 0.18.2, hound 3.5.1, clippy clean on macOS)
 
