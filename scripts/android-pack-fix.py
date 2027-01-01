@@ -13,6 +13,9 @@ renaming it is safe for a plugin that does not import its own R class (a Tauri p
 
 And one of the generated shell (2026-12-29): an app with a dark-only theme kit (app-premium, app-aurora, app-neon) on a
 phone in light mode got black clock and battery icons on its near-black page. Its MainActivity asks for light icons.
+Also of the shell (2027-01-01): the keyboard covered the inputs at the bottom of the page (a rename sheet, a chat box).
+The app draws edge to edge, where Android no longer shrinks the window for the keyboard, and the page is not told either
+(seen with WebView 133: no visualViewport change, `interactive-widget` ignored). MainActivity shrinks the web view.
 Always exits 0: a fix that cannot be made leaves the build to fail as it would have.
 """
 import json
@@ -85,6 +88,41 @@ def dark_system_bars(project):
             print("android-pack-fix: dark-only theme, light status bar icons")
 
 
+# The keyboard inset is taken out of what the web view gets, so that a WebView that does handle it cannot do it twice;
+# the navigation bar's bottom inset too while the keyboard covers that bar (env(safe-area-inset-bottom) would leave a gap).
+# ADJUST_RESIZE: below Android 11 the keyboard's height is only reported in this mode.
+CREATE = "    super.onCreate(savedInstanceState)\n"
+KEYBOARD = """    // Added by the factory: the page ends above the keyboard.
+    @Suppress("DEPRECATION")
+    window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+    androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content)) { view, insets ->
+      val ime = androidx.core.view.WindowInsetsCompat.Type.ime()
+      val bottom = insets.getInsets(ime).bottom
+      if (view.paddingBottom != bottom) view.setPadding(0, 0, 0, bottom)
+      if (bottom == 0) insets else {
+        val builder = androidx.core.view.WindowInsetsCompat.Builder(insets)
+          .setInsets(ime, androidx.core.graphics.Insets.NONE)
+        val bars = androidx.core.view.WindowInsetsCompat.Type.navigationBars()
+        val nav = insets.getInsets(bars)
+        builder.setInsets(bars, androidx.core.graphics.Insets.of(nav.left, nav.top, nav.right, 0)).build()
+      }
+    }
+"""
+
+
+def keyboard_resize(project):
+    for root, _, files in os.walk(os.path.join(project, "src-tauri", "gen", "android", "app", "src", "main", "java")):
+        if "MainActivity.kt" not in files:
+            continue
+        path = os.path.join(root, "MainActivity.kt")
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        if text.count(CREATE) == 1 and "setOnApplyWindowInsetsListener" not in text:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text.replace(CREATE, CREATE + KEYBOARD))
+            print("android-pack-fix: the page shrinks for the keyboard")
+
+
 def main():
     src = os.path.join(sys.argv[1], "src-tauri")
     if not os.path.isdir(src):
@@ -120,7 +158,7 @@ def main():
 
 
 if __name__ == "__main__":
-    for fix in (main, lambda: dark_system_bars(sys.argv[1])):
+    for fix in (main, lambda: dark_system_bars(sys.argv[1]), lambda: keyboard_resize(sys.argv[1])):
         try:
             fix()
         except Exception as e:  # never fail the pack for the fixer itself
