@@ -63,6 +63,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import publish  # noqa: E402  (file names, icon extraction, labels: the same as a normal run)
+import store  # noqa: E402  (the site's private storage: files over MAX_UPLOAD)
 import memory  # noqa: E402  (AI 对话记忆: the app's Claude Code conversation, kept between machines)
 request_note = importlib.import_module("request-note")  # noqa: E402  (names the new request in a continued conversation)
 import ai_error  # noqa: E402  (the AI service refused / did not answer: move to the next model)
@@ -79,7 +80,8 @@ ALLOWED_MODELS = {"claude-sonnet-5-5", "claude-opus-5-5", "gpt-6.2-sol", "gpt-6.
                   "deepseek-flash", "deepseek-v4-pro", "gemini-helium", "gemini-4-neon"}
 SEMVER = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
 FILE_NAME = re.compile(r"^[A-Za-z0-9._-]{1,160}$")
-MAX_UPLOAD = 30 * 1024 * 1024
+MAX_UPLOAD = 30 * 1024 * 1024  # through the Worker's memory; a bigger file goes straight to the private storage
+MAX_SOURCE = 300 * 1024 * 1024  # unpacked, as SOURCE_MAX_MB in build-app.yml
 DESKTOP = ("windows", "macos", "android")
 WEB = ("h5", "weixin")
 
@@ -254,7 +256,7 @@ def get_json(origin, path, timeout=30, tries=4):
 
 
 def big_parts(path, most=3):
-    """What takes the room in a zip: [(name, packed bytes)], biggest first. A folder is named instead of its files when
+    """What takes the room in a zip: [(name, unpacked bytes)], biggest first. A folder is named instead of its files when
     no single entry in it holds most of it (an unpacked library is thousands of small files)."""
     sizes = {}
     with zipfile.ZipFile(path) as z:
@@ -262,7 +264,7 @@ def big_parts(path, most=3):
             parts = info.filename.strip("/").split("/")
             for i in range(1, len(parts) + 1):
                 key = tuple(parts[:i])
-                sizes[key] = sizes.get(key, 0) + info.compress_size
+                sizes[key] = sizes.get(key, 0) + info.file_size
     kids = {}
     for key in sizes:
         kids.setdefault(key[:-1], []).append(key)
@@ -282,17 +284,37 @@ def big_parts(path, most=3):
     return sorted(out, key=lambda x: -x[1])[:most]
 
 
+def unpacked_size(path):
+    with zipfile.ZipFile(path) as z:
+        return sum(i.file_size for i in z.infolist())
+
+
 def too_big_message(path):
-    """What the user reads when the source zip is over MAX_UPLOAD: sending the same request again cannot help."""
+    """What the user reads when the source is over MAX_SOURCE: sending the same request again cannot help."""
     mb = 1024 * 1024
     try:
         parts = "、".join(f"{name[-80:]}（{size / mb:.0f} MB）" for name, size in big_parts(path))
     except (OSError, zipfile.BadZipFile) as err:
         log(f"::warning::could not read {path.name}: {err!r}")
         parts = ""
-    return (f"这次改好的代码没能保存：源码压缩后有 {path.stat().st_size / mb:.0f} MB，超过了 {MAX_UPLOAD // mb} MB 的上限，原来的版本不受影响。"
+    return (f"这次改好的代码没能保存：源码有 {unpacked_size(path) / mb:.0f} MB，超过了 {MAX_SOURCE // mb} MB 的上限，原来的版本不受影响。"
             + (f"占地方的主要是：{parts}。" if parts else "")
-            + "直接重发还会失败，请在要求里加一句：「只保留用得到的文件，大文件改成联网加载，不要放进项目里」。")
+            + "直接重发还会失败，请在要求里加一句：「只保留用得到的文件，把用不到的删掉」。")
+
+
+def store_file(origin, job_id, path, digest):
+    """A file over MAX_UPLOAD: into the site's private storage, where published files go anyway (scripts/store.py), then
+    noted as a file of the round (POST /api/factory/jobs/<id>/stored)."""
+    tag = f"job-{job_id}"
+    if not store.put_file(tag, path):
+        return False
+    status, data = post_json(f"{origin}/api/factory/jobs/{job_id}/stored", {"name": path.name, "sha256": digest})
+    if status == 200 and isinstance(data, dict) and data.get("ok"):
+        return True
+    log(f"::warning::{path.name} is stored but the Worker did not take it: HTTP {status} {data}")
+    if status and 400 <= status < 500:
+        store.delete(tag)  # cancelled or deleted meanwhile: nothing of this round stays
+    return False
 
 
 def upload_file(origin, job_id, path, tries=4):
@@ -303,8 +325,7 @@ def upload_file(origin, job_id, path, tries=4):
         return False
     body = path.read_bytes()
     if len(body) > MAX_UPLOAD:
-        log(f"::warning::{name} is {len(body)} bytes, over the 30 MB upload limit")
-        return False
+        return store_file(origin, job_id, path, hashlib.sha256(body).hexdigest())
     url_path = f"/api/factory/jobs/{job_id}/files/{name}"
     raw = f"POST {url_path} {hashlib.sha256(body).hexdigest()}".encode()
     for attempt in range(tries):
@@ -1404,18 +1425,25 @@ class Session:
         app, slug, version, files, states = self.package(jid, plats, ok)
         rounds_dir = self.rounds / jid
         uploaded = []
+        preview_too_big = False
         for f in files:
             if self.cancel.is_set():
                 raise Cancelled()
-            if upload_file(self.origin, jid, rounds_dir / f["name"]):
-                uploaded.append(f)
-            elif f["kind"] == "source-zip":
-                message = "保存源码失败，原来的版本不受影响。请重新发送。"
-                if f["size"] > MAX_UPLOAD:
-                    message = too_big_message(rounds_dir / f["name"])
+            if f["kind"] == "source-zip" and unpacked_size(rounds_dir / f["name"]) > MAX_SOURCE:
+                message = too_big_message(rounds_dir / f["name"])
                 self.restore()
                 shutil.rmtree(rounds_dir, ignore_errors=True)
                 self.finish(jid, {"status": "failed", "message": message, "refund": True})
+                return
+            if f["kind"] == "web-preview" and not publish.preview_fits(rounds_dir / f["name"]):
+                preview_too_big = True
+                continue
+            if upload_file(self.origin, jid, rounds_dir / f["name"]):
+                uploaded.append(f)
+            elif f["kind"] == "source-zip":
+                self.restore()
+                shutil.rmtree(rounds_dir, ignore_errors=True)
+                self.finish(jid, {"status": "failed", "message": "保存源码失败，原来的版本不受影响。请重新发送。", "refund": True})
                 return
             elif f["kind"] == "h5-zip":
                 states["h5"] = "failed"
@@ -1445,7 +1473,7 @@ class Session:
         # otherwise leave the round building on the page.
         status, data = self.callback(jid, {
             "status": "done", "message": message, "platform_states": states, "app": app,
-            "files": files, "version": version, "rebuild": False, "session": True,
+            "files": files, "version": version, "rebuild": False, "session": True, "preview_too_big": preview_too_big,
             "native_pet": self.native_android() and publish.pet_metadata(app),
         }, tries=9)
         if status == 200 and isinstance(data, dict) and not data.get("ignored"):

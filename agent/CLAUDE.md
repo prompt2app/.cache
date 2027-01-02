@@ -1043,6 +1043,11 @@ stray files (no node_modules / target / dist in the source tree you hand over).
 needs may stay (e.g. an `.aar` / `.so` of tens of MB), but large data the app only uses at run time — AI / speech /
 OCR models, videos, map tiles, datasets — does not go into the project: download it on first run (with progress and
 a retry) or let the user import it in settings, and say so in 「需要你提供」 when the user has to get it.
+A large open-source component put into the app (an editor, drawing engine, font set …, e.g. because it must work
+offline) comes with only what the app uses: leave out its docs, examples, tests, source maps, duplicate unminified
+builds, server files, unused languages and optional parts nothing in the app opens (e.g. draw.io's math library when
+formulas are not needed). Check that nothing that stays still loads a removed file. Size alone is never a reason to
+drop offline use the user asked for.
 
 **「请你测试」 — what the user has to try on real devices.** The factory only compiles and runs automated tests;
 it cannot run the app on a real phone / computer, use two devices together, or see the screen. When this round

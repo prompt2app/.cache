@@ -276,11 +276,22 @@ def pet_preview(source, app, slug, version):
         return []
 
 
+def preview_fits(path):
+    """Can the site show this website zip in the online preview? Its limits (src/sites.js: MAX_ZIP_BYTES, MAX_SITE_BYTES,
+    MAX_FILES): over them the preview would be an error page or lack files."""
+    mb = 1024 * 1024
+    with zipfile.ZipFile(path) as z:
+        files = [i for i in z.infolist() if not i.is_dir()]
+    return Path(path).stat().st_size <= 40 * mb and sum(i.file_size for i in files) <= 80 * mb and len(files) <= 3000
+
+
 def collect_web_preview(slug, version):
     """Tauri apps: the front end built for the browser (artifact bin-webpreview, job webpreview). Shown in the /app/
     page's online preview only (the Worker keeps it out of the download lists); no platform status."""
     found = []
     for src in sorted((ARTIFACTS / "bin-webpreview").glob("*-web-preview.zip"))[:1]:
+        if not preview_fits(src):
+            continue
         name = f"{slug}-{version}-web-preview.zip"
         shutil.copy2(src, OUT / name)
         found.append({"name": name, "kind": "web-preview", "platform": "", "size": src.stat().st_size})
@@ -405,6 +416,7 @@ def main():
         "files": files,
         "version": version,
         "rebuild": rebuild,
+        "preview_too_big": any(not preview_fits(p) for p in (ARTIFACTS / "bin-webpreview").glob("*-web-preview.zip")),
     })
     print(json.dumps({"release": f"job-{job_id}", "files": [f["name"] for f in files], "platforms": platform_status}, ensure_ascii=False))
     return 0
