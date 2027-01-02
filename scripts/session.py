@@ -56,6 +56,7 @@ import time
 import traceback
 import urllib.error
 import urllib.request
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -250,6 +251,48 @@ def get_json(origin, path, timeout=30, tries=4):
         if attempt + 1 < tries:
             time.sleep(min(30, 2 * (2 ** attempt)))
     return status, data
+
+
+def big_parts(path, most=3):
+    """What takes the room in a zip: [(name, packed bytes)], biggest first. A folder is named instead of its files when
+    no single entry in it holds most of it (an unpacked library is thousands of small files)."""
+    sizes = {}
+    with zipfile.ZipFile(path) as z:
+        for info in z.infolist():
+            parts = info.filename.strip("/").split("/")
+            for i in range(1, len(parts) + 1):
+                key = tuple(parts[:i])
+                sizes[key] = sizes.get(key, 0) + info.compress_size
+    kids = {}
+    for key in sizes:
+        kids.setdefault(key[:-1], []).append(key)
+    total = sum(sizes[k] for k in kids.get((), [])) or 1
+    out = []
+
+    def walk(key):
+        big = [k for k in kids.get(key, []) if sizes[k] >= total * 0.1]
+        # Deeper only while the big entries explain the folder; the app's own folder is never an answer.
+        if big and (len(key) <= 1 or sum(sizes[k] for k in big) >= sizes[key] * 0.7):
+            for k in big:
+                walk(k)
+        elif len(key) > 1:
+            out.append(("/".join(key[1:]), sizes[key]))
+
+    walk(())
+    return sorted(out, key=lambda x: -x[1])[:most]
+
+
+def too_big_message(path):
+    """What the user reads when the source zip is over MAX_UPLOAD: sending the same request again cannot help."""
+    mb = 1024 * 1024
+    try:
+        parts = "、".join(f"{name[-80:]}（{size / mb:.0f} MB）" for name, size in big_parts(path))
+    except (OSError, zipfile.BadZipFile) as err:
+        log(f"::warning::could not read {path.name}: {err!r}")
+        parts = ""
+    return (f"这次改好的代码没能保存：源码压缩后有 {path.stat().st_size / mb:.0f} MB，超过了 {MAX_UPLOAD // mb} MB 的上限，原来的版本不受影响。"
+            + (f"占地方的主要是：{parts}。" if parts else "")
+            + "直接重发还会失败，请在要求里加一句：「只保留用得到的文件，大文件改成联网加载，不要放进项目里」。")
 
 
 def upload_file(origin, job_id, path, tries=4):
@@ -698,16 +741,18 @@ class Session:
             path = f"/api/factory/jobs/{jid}/images/{n}"
             for attempt in range(3):
                 try:
-                    req = urllib.request.Request(self.api(path), headers=sign_headers(f"GET {path}".encode()))
+                    # Without a user-agent of its own, Cloudflare answers urllib 403 (error 1010).
+                    req = urllib.request.Request(self.api(path), headers={"user-agent": "prompt2app-factory",
+                                                                          **sign_headers(f"GET {path}".encode())})
                     with urllib.request.urlopen(req, timeout=15) as response:
                         ext = extensions.get(response.headers.get_content_type())
                         data = response.read(1_500_001)
                         if response.status != 200 or not ext or not 0 < len(data) <= 1_500_000:
                             raise ValueError("invalid image response")
                     break
-                except OSError:
+                except OSError as err:
                     if attempt == 2:
-                        raise RuntimeError("supplement image unavailable") from None
+                        raise RuntimeError(f"supplement image unavailable: {err}") from None
                     time.sleep(1 + attempt)
             name = f"ref-{n}.{ext}"
             with tempfile.TemporaryDirectory(dir=self.work) as tmp:
@@ -1365,9 +1410,12 @@ class Session:
             if upload_file(self.origin, jid, rounds_dir / f["name"]):
                 uploaded.append(f)
             elif f["kind"] == "source-zip":
+                message = "保存源码失败，原来的版本不受影响。请重新发送。"
+                if f["size"] > MAX_UPLOAD:
+                    message = too_big_message(rounds_dir / f["name"])
                 self.restore()
                 shutil.rmtree(rounds_dir, ignore_errors=True)
-                self.finish(jid, {"status": "failed", "message": "保存源码失败，原来的版本不受影响。请重新发送。", "refund": True})
+                self.finish(jid, {"status": "failed", "message": message, "refund": True})
                 return
             elif f["kind"] == "h5-zip":
                 states["h5"] = "failed"
