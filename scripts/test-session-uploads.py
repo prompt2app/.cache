@@ -69,4 +69,13 @@ with tempfile.TemporaryDirectory() as tmp:
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("demo-web/index.html", b"0" * (81 * 1024 * 1024))
     assert not session.publish.preview_fits(path)
+    # The H5 site is what the preview shows; the web preview only without one.
+    small = Path(tmp) / "small.zip"
+    with zipfile.ZipFile(small, "w") as z:
+        z.writestr("demo-h5/index.html", "x")
+    big = lambda h5, web: session.publish.preview_too_big([{"kind": "h5-zip", "name": p.name} for p in h5], tmp, web)
+    assert big([path], []) and big([], [path]) and big([path], [small])
+    assert not big([small], [path]) and not big([], []) and not big([], [small])
+    small.write_bytes(b"not a zip")
+    assert not big([small], [])
 print("ok")

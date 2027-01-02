@@ -285,6 +285,14 @@ def preview_fits(path):
     return Path(path).stat().st_size <= 40 * mb and sum(i.file_size for i in files) <= 80 * mb and len(files) <= 3000
 
 
+def preview_too_big(files, folder, web):
+    """Is the website the online preview would show (the H5 site, else the web preview: zips in `web`) over its limits?"""
+    try:
+        return any(not preview_fits(p) for p in [Path(folder) / f["name"] for f in files if f["kind"] == "h5-zip"] or web)
+    except (OSError, zipfile.BadZipFile):
+        return False
+
+
 def collect_web_preview(slug, version):
     """Tauri apps: the front end built for the browser (artifact bin-webpreview, job webpreview). Shown in the /app/
     page's online preview only (the Worker keeps it out of the download lists); no platform status."""
@@ -416,7 +424,7 @@ def main():
         "files": files,
         "version": version,
         "rebuild": rebuild,
-        "preview_too_big": any(not preview_fits(p) for p in (ARTIFACTS / "bin-webpreview").glob("*-web-preview.zip")),
+        "preview_too_big": preview_too_big(files, OUT, list((ARTIFACTS / "bin-webpreview").glob("*-web-preview.zip"))),
     })
     print(json.dumps({"release": f"job-{job_id}", "files": [f["name"] for f in files], "platforms": platform_status}, ensure_ascii=False))
     return 0

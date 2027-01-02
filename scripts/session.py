@@ -1425,7 +1425,7 @@ class Session:
         app, slug, version, files, states = self.package(jid, plats, ok)
         rounds_dir = self.rounds / jid
         uploaded = []
-        preview_too_big = False
+        preview_too_big = publish.preview_too_big(files, rounds_dir, [rounds_dir / f["name"] for f in files if f["kind"] == "web-preview"])
         for f in files:
             if self.cancel.is_set():
                 raise Cancelled()
@@ -1436,7 +1436,6 @@ class Session:
                 self.finish(jid, {"status": "failed", "message": message, "refund": True})
                 return
             if f["kind"] == "web-preview" and not publish.preview_fits(rounds_dir / f["name"]):
-                preview_too_big = True
                 continue
             if upload_file(self.origin, jid, rounds_dir / f["name"]):
                 uploaded.append(f)
